@@ -563,40 +563,4 @@ export const TemplateQuerySchema = z.object({
   limit: z.number().int().positive().max(100).default(10),
 });
 
-// ============================================================================
-// Export all types for external use
-// ============================================================================
-
-export type {
-  RaciRole,
-  TemplateCategory,
-  TemplatePriority,
-  TemplateStatus,
-  TemplateComplexity,
-  TemplateTask,
-  TemplateStakeholder,
-  TemplateAssignment,
-  TemplateMetadata,
-  RaciTemplate,
-  CreateTemplateInput,
-  TemplateCustomization,
-  TemplateApplicationResult,
-  TemplateFilters,
-  TemplateSortBy,
-  TemplateQuery,
-  TemplateGalleryResponse,
-  TemplatePreview,
-  TemplateExportFormat,
-  TemplateExportOptions,
-  TemplateExportResult,
-  TemplateImportResult,
-  TemplateValidationRule,
-  TemplateValidationResult,
-  TemplateBuilderStep,
-  TemplateBuilderState,
-  TemplateBuilderAction,
-  TemplateAnalytics,
-  TemplateByCategory,
-  ValidatedTemplate,
-  CategorySpecificTemplate,
-};
+// All types are already exported inline above, no need for re-export

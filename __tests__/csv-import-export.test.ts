@@ -329,6 +329,7 @@ invalid-id,,Test description,invalid-priority,invalid-status`;
       const result = await parser.parseCSVFile(file, fieldMappings, importOptions);
 
       expect(result.success).toBe(true);
+      expect(result.data).toBeDefined();
       expect(result.data!.validationSummary.issuesBySeverity.error || 0).toBeGreaterThan(0);
       expect(result.data!.processedRows[0].isValid).toBe(false);
     });
@@ -407,9 +408,10 @@ describe('CSV Validation Engine', () => {
       const result = await validator.validateCSVData(rawData, fieldMappings, options);
 
       expect(result.processedRows).toHaveLength(2);
+      expect(result.processedRows).toBeDefined();
       expect(result.processedRows[0].isValid).toBe(true);
       expect(result.processedRows[1].isValid).toBe(false);
-      expect(result.validationSummary.errorCount).toBeGreaterThan(0);
+      expect(result.validationSummary.issuesBySeverity.error || 0).toBeGreaterThan(0);
     });
 
     it('should validate email addresses', async () => {
@@ -442,6 +444,8 @@ describe('CSV Validation Engine', () => {
 
       const result = await validator.validateCSVData(rawData, fieldMappings, options);
 
+      expect(result.processedRows).toBeDefined();
+      expect(result.processedRows).toBeDefined();
       expect(result.processedRows[0].isValid).toBe(true);
       expect(result.processedRows[1].isValid).toBe(false);
     });
@@ -476,6 +480,8 @@ describe('CSV Validation Engine', () => {
 
       const result = await validator.validateCSVData(rawData, fieldMappings, options);
 
+      expect(result.processedRows).toBeDefined();
+      expect(result.processedRows).toBeDefined();
       expect(result.processedRows[0].isValid).toBe(true);
       expect(result.processedRows[1].isValid).toBe(false);
     });
@@ -507,8 +513,9 @@ describe('CSV Validation Engine', () => {
 
       const result = await validator.validateCSVData(rawData, fieldMappings, options);
 
+      expect(result.conflicts).toBeDefined();
       expect(result.conflicts).toHaveLength(1);
-      expect(result.conflicts[0].type).toBe('duplicate_id');
+      expect(result.conflicts![0].type).toBe('duplicate_id');
     });
 
     it('should detect email conflicts', async () => {
@@ -541,8 +548,9 @@ describe('CSV Validation Engine', () => {
 
       const result = await validator.validateCSVData(rawData, fieldMappings, options);
 
+      expect(result.conflicts).toBeDefined();
       expect(result.conflicts).toHaveLength(1);
-      expect(result.conflicts[0].type).toBe('email_conflict');
+      expect(result.conflicts![0].type).toBe('email_conflict');
     });
   });
 });
@@ -710,17 +718,18 @@ describe('CSV Exporter', () => {
       const result = await exporter.generateTemplate('tasks', true);
 
       expect(result.success).toBe(true);
-      expect(result.data!.csvContent).toContain('id,name,description');
-      expect(result.data!.headers).toContain('name');
+      expect(result.data).toBeDefined();
+      expect(result.data).toContain('id,name,description');
     });
 
     it('should generate empty template without examples', async () => {
       const result = await exporter.generateTemplate('tasks', false);
 
       expect(result.success).toBe(true);
-      expect(result.data!.csvContent).toContain('id,name,description');
+      expect(result.data).toBeDefined();
+      expect(result.data).toContain('id,name,description');
       // Should not contain example data
-      expect(result.data!.csvContent).not.toContain('Define Requirements');
+      expect(result.data).not.toContain('Define Requirements');
     });
   });
 });
@@ -756,7 +765,7 @@ describe('CSV Round-trip Compatibility', () => {
 
     // 2. Parse the exported CSV back
     const parser = createCSVParser();
-    const csvBlob = new Blob([exportResult.data!.csvContent], { type: 'text/csv' });
+    const csvBlob = new Blob([exportResult.data!.csvContent!], { type: 'text/csv' });
     const file = new File([csvBlob], 'exported-tasks.csv', { type: 'text/csv' });
 
     const fieldMappings = createDefaultFieldMappings('tasks');
@@ -829,7 +838,7 @@ describe('CSV Round-trip Compatibility', () => {
 
     // Import them back
     const parser = createCSVParser();
-    const csvBlob = new Blob([exportResult.data!.csvContent], { type: 'text/csv' });
+    const csvBlob = new Blob([exportResult.data!.csvContent!], { type: 'text/csv' });
     const file = new File([csvBlob], 'exported-stakeholders.csv', { type: 'text/csv' });
 
     const fieldMappings = createDefaultFieldMappings('stakeholders');

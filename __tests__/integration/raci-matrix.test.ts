@@ -651,7 +651,7 @@ describeComplex('RACI Rules Validation Integration', () => {
 
     // Test the validation issue details
     const accountabilityIssues = matrixValidation.validationResult.issues.filter(
-      issue => issue.ruleType === 'single_accountable'
+      (issue: any) => issue.ruleType === 'single_accountable'
     );
     expectComplex(accountabilityIssues.length).toBeGreaterThan(0);
 
@@ -739,7 +739,7 @@ describeComplex('RACI Rules Validation Integration', () => {
     expectComplex(matrixValidation.validationResult.summary.errorCount).toBeGreaterThan(0);
 
     const responsibleIssues = matrixValidation.validationResult.issues.filter(
-      issue => issue.message.toLowerCase().includes('responsible')
+      (issue: any) => issue.message.toLowerCase().includes('responsible')
     );
     expectComplex(responsibleIssues.length).toBeGreaterThan(0);
 
@@ -951,7 +951,7 @@ describeComplex('RACI Rules Validation Integration', () => {
 
     // Check for specific validation issues
     const noAssignmentIssues = validationResult.validationResult.issues.filter(
-      issue => issue.message.toLowerCase().includes('no raci assignments') ||
+      (issue: any) => issue.message.toLowerCase().includes('no raci assignments') ||
                issue.message.toLowerCase().includes('no assignments')
     );
     expectComplex(noAssignmentIssues.length).toBeGreaterThan(0);
@@ -970,7 +970,7 @@ describeComplex('RACI Rules Validation Integration', () => {
     expectComplex(validationRules.rules.length).toBeGreaterThan(0);
 
     const singleAccountableRule = validationRules.rules.find(
-      rule => rule.id === 'single_accountable'
+      (rule: any) => rule.id === 'single_accountable'
     );
     expectComplex(singleAccountableRule).toBeDefined();
     expectComplex(singleAccountableRule?.severity).toBe('error');
@@ -1175,16 +1175,16 @@ describeComplex('RACI Matrix Cloning Integration', () => {
     expectComplex(targetMatrix.assignments).toHaveLength(9);
 
     // Step 8: Verify cloned data has new IDs but same structure
-    const originalTaskNames = sourceTasks.tasks.map(t => t.name).sort();
-    const clonedTaskNames = clonedMatrix.tasks.map(t => t.name).sort();
+    const originalTaskNames = sourceTasks.tasks.map((t: any) => t.name).sort();
+    const clonedTaskNames = clonedMatrix.tasks.map((t: any) => t.name).sort();
     expectComplex(clonedTaskNames).toEqual(originalTaskNames);
 
-    const originalStakeholderNames = sourceStakeholders.stakeholders.map(s => s.name).sort();
-    const clonedStakeholderNames = clonedMatrix.stakeholders.map(s => s.name).sort();
+    const originalStakeholderNames = sourceStakeholders.stakeholders.map((s: any) => s.name).sort();
+    const clonedStakeholderNames = clonedMatrix.stakeholders.map((s: any) => s.name).sort();
     expectComplex(clonedStakeholderNames).toEqual(originalStakeholderNames);
 
     // Step 9: Verify task status reset in cloned matrix
-    clonedMatrix.tasks.forEach(task => {
+    clonedMatrix.tasks.forEach((task: any) => {
       expectComplex(task.status).toBe('pending'); // Status should be reset
     });
 
@@ -1216,7 +1216,7 @@ describeComplex('RACI Matrix Cloning Integration', () => {
 
     const sourceTaskName = modifiedSourceMatrix.matrix.tasks[0].name;
     const targetTaskName = unchangedTargetMatrix.matrix.tasks
-      .find(t => t.order === modifiedSourceMatrix.matrix.tasks[0].order)?.name;
+      .find((t: any) => t.order === modifiedSourceMatrix.matrix.tasks[0].order)?.name;
 
     expectComplex(sourceTaskName).toBe('Modified Original Task Name');
     expectComplex(targetTaskName).toBe('Original Requirements Gathering'); // Should be unchanged
@@ -1480,12 +1480,12 @@ describeComplex('Audit Trail Integration', () => {
       const result = assignmentResults.assignments[i];
       
       await testAuditLogger.logAssignment(
-        assignment.taskId,
-        assignment.stakeholderId,
+        assignment?.taskId,
+        assignment?.stakeholderId,
         {
-          role: assignment.role,
-          taskName: tasks.tasks.find(t => t.id === assignment.taskId)?.name,
-          stakeholderName: stakeholders.stakeholders.find(s => s.id === assignment.stakeholderId)?.name,
+          role: assignment?.role,
+          taskName: tasks.tasks.find((t: any) => t.id === assignment?.taskId)?.name,
+          stakeholderName: stakeholders.stakeholders.find((s: any) => s.id === assignment?.stakeholderId)?.name,
           assignedBy: complexTestContext.user.id,
         },
         {
@@ -1543,6 +1543,8 @@ describeComplex('Audit Trail Integration', () => {
 
     // Step 6: Delete an assignment and log it
     const assignmentToDelete = assignments[0];
+    if (!assignmentToDelete) throw new Error('No assignment to delete');
+    
     await caller.assignment.delete({
       taskId: assignmentToDelete.taskId,
       stakeholderId: assignmentToDelete.stakeholderId,
@@ -1553,8 +1555,8 @@ describeComplex('Audit Trail Integration', () => {
       assignmentToDelete.stakeholderId,
       {
         role: assignmentToDelete.role,
-        taskName: tasks.tasks.find(t => t.id === assignmentToDelete.taskId)?.name,
-        stakeholderName: stakeholders.stakeholders.find(s => s.id === assignmentToDelete.stakeholderId)?.name,
+        taskName: tasks.tasks.find((t: any) => t.id === assignmentToDelete.taskId)?.name,
+        stakeholderName: stakeholders.stakeholders.find((s: any) => s.id === assignmentToDelete.stakeholderId)?.name,
         removedBy: complexTestContext.user.id,
       },
       {
@@ -1585,8 +1587,8 @@ describeComplex('Audit Trail Integration', () => {
     // Verify we have audit entries for all operations
     expectComplex(auditLogs.length).toBeGreaterThan(0);
 
-    const actionTypes = auditLogs.map(log => log.action);
-    const entityTypes = auditLogs.map(log => log.entityType);
+    const actionTypes = auditLogs.map((log: any) => log.action);
+    const entityTypes = auditLogs.map((log: any) => log.entityType);
 
     // Verify different types of operations are logged
     expectComplex(actionTypes).toContain('CREATE');
@@ -1601,7 +1603,7 @@ describeComplex('Audit Trail Integration', () => {
 
     // Step 8: Verify audit log data integrity
     const taskUpdateLogs = auditLogs.filter(
-      log => log.entityType === 'task' && log.action === 'UPDATE'
+      (log: any) => log.entityType === 'task' && log.action === 'UPDATE'
     );
     expectComplex(taskUpdateLogs.length).toBeGreaterThan(0);
 
@@ -1754,7 +1756,7 @@ describeComplex('Audit Trail Integration', () => {
 
     // Verify each user's operations are properly recorded
     for (let i = 0; i < users.length; i++) {
-      const userLogs = concurrentAuditLogs.filter(log => log.userId === users[i].id);
+      const userLogs = concurrentAuditLogs.filter((log: any) => log.userId === users[i]?.id);
       expectComplex(userLogs.length).toBe(3);
     }
 
