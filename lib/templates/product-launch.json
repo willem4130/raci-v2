@@ -1,0 +1,1024 @@
+{
+  "id": "9c8d7e6f-5g4f-6c7d-0e1f-3g4f5c6d7e8f",
+  "name": "Product Launch Management",
+  "description": "Comprehensive RACI template for product launch management covering pre-launch planning, go-to-market strategy, launch execution, and post-launch optimization.",
+  "category": "product-management",
+  "tags": ["product-launch", "go-to-market", "product-management", "launch-strategy", "market-entry"],
+  "isPublic": true,
+  "isBuiltIn": true,
+  "complexity": "complex",
+  "status": "active",
+  "tasks": [
+    {
+      "id": "prd-001",
+      "name": "Product Readiness Assessment",
+      "description": "Evaluate product readiness for launch including feature completeness, quality metrics, and regulatory compliance",
+      "category": "Assessment",
+      "priority": "critical",
+      "estimatedHours": 40,
+      "tags": ["assessment", "readiness", "quality", "compliance"],
+      "order": 1,
+      "phase": "Pre-Launch",
+      "deliverables": ["Readiness Report", "Quality Assessment", "Compliance Checklist"],
+      "acceptanceCriteria": ["All critical features completed", "Quality metrics meet standards", "Regulatory approvals obtained"]
+    },
+    {
+      "id": "prd-002",
+      "name": "Market Analysis & Positioning",
+      "description": "Conduct market analysis, competitive positioning, and define unique value proposition",
+      "category": "Strategy",
+      "priority": "critical",
+      "estimatedHours": 50,
+      "tags": ["market-analysis", "positioning", "competitive-analysis"],
+      "order": 2,
+      "phase": "Strategy",
+      "deliverables": ["Market Analysis Report", "Positioning Strategy", "Competitive Analysis"],
+      "acceptanceCriteria": ["Market opportunity quantified", "Competitive advantages identified", "Positioning strategy validated"]
+    },
+    {
+      "id": "prd-003",
+      "name": "Go-to-Market Strategy Development",
+      "description": "Develop comprehensive go-to-market strategy including channels, pricing, and distribution",
+      "category": "Strategy",
+      "priority": "critical",
+      "estimatedHours": 60,
+      "tags": ["gtm-strategy", "channels", "pricing", "distribution"],
+      "order": 3,
+      "dependencies": ["prd-002"],
+      "phase": "Strategy",
+      "deliverables": ["GTM Strategy Document", "Channel Strategy", "Pricing Model"],
+      "acceptanceCriteria": ["GTM strategy approved", "Channel partnerships secured", "Pricing strategy validated"]
+    },
+    {
+      "id": "prd-004",
+      "name": "Launch Timeline & Milestone Planning",
+      "description": "Create detailed launch timeline with key milestones, dependencies, and contingency plans",
+      "category": "Planning",
+      "priority": "high",
+      "estimatedHours": 30,
+      "tags": ["timeline", "milestones", "planning", "contingency"],
+      "order": 4,
+      "dependencies": ["prd-001", "prd-003"],
+      "phase": "Planning",
+      "deliverables": ["Launch Timeline", "Milestone Plan", "Contingency Procedures"],
+      "acceptanceCriteria": ["Timeline approved by stakeholders", "Dependencies mapped", "Risk mitigation plans ready"]
+    },
+    {
+      "id": "prd-005",
+      "name": "Marketing Campaign Development",
+      "description": "Develop integrated marketing campaign for product launch across all channels",
+      "category": "Marketing",
+      "priority": "critical",
+      "estimatedHours": 80,
+      "tags": ["marketing", "campaign", "multi-channel", "promotion"],
+      "order": 5,
+      "dependencies": ["prd-003"],
+      "phase": "Marketing",
+      "deliverables": ["Marketing Campaign Plan", "Creative Assets", "Media Strategy"],
+      "acceptanceCriteria": ["Campaign strategy aligned with GTM", "Creative assets approved", "Media plan optimized"]
+    },
+    {
+      "id": "prd-006",
+      "name": "Sales Enablement & Training",
+      "description": "Prepare sales team with training materials, tools, and collateral for product launch",
+      "category": "Sales",
+      "priority": "high",
+      "estimatedHours": 45,
+      "tags": ["sales-enablement", "training", "tools", "collateral"],
+      "order": 6,
+      "dependencies": ["prd-003"],
+      "phase": "Preparation",
+      "deliverables": ["Sales Training Program", "Sales Tools", "Product Collateral"],
+      "acceptanceCriteria": ["Sales team trained", "Tools and collateral ready", "Sales processes updated"]
+    },
+    {
+      "id": "prd-007",
+      "name": "Customer Support Preparation",
+      "description": "Prepare customer support team with knowledge base, processes, and escalation procedures",
+      "category": "Support",
+      "priority": "high",
+      "estimatedHours": 35,
+      "tags": ["customer-support", "knowledge-base", "processes", "escalation"],
+      "order": 7,
+      "dependencies": ["prd-001"],
+      "phase": "Preparation",
+      "deliverables": ["Support Documentation", "Process Guidelines", "Escalation Procedures"],
+      "acceptanceCriteria": ["Support team trained", "Documentation complete", "Escalation paths defined"]
+    },
+    {
+      "id": "prd-008",
+      "name": "Partner & Channel Preparation",
+      "description": "Prepare distribution partners and sales channels for product launch",
+      "category": "Partnerships",
+      "priority": "medium",
+      "estimatedHours": 40,
+      "tags": ["partners", "channels", "distribution", "enablement"],
+      "order": 8,
+      "dependencies": ["prd-003"],
+      "phase": "Preparation",
+      "deliverables": ["Partner Enablement Plan", "Channel Materials", "Training Programs"],
+      "acceptanceCriteria": ["Partners prepared for launch", "Channel materials distributed", "Training completed"]
+    },
+    {
+      "id": "prd-009",
+      "name": "Launch Communication Plan",
+      "description": "Develop internal and external communication strategy for launch announcement",
+      "category": "Communication",
+      "priority": "high",
+      "estimatedHours": 35,
+      "tags": ["communication", "pr", "internal", "external"],
+      "order": 9,
+      "dependencies": ["prd-004"],
+      "phase": "Communication",
+      "deliverables": ["Communication Strategy", "Press Materials", "Internal Communications"],
+      "acceptanceCriteria": ["Communication plan approved", "Press materials ready", "Internal stakeholders informed"]
+    },
+    {
+      "id": "prd-010",
+      "name": "Beta Testing & Feedback Integration",
+      "description": "Conduct beta testing with select customers and integrate feedback into final product",
+      "category": "Testing",
+      "priority": "high",
+      "estimatedHours": 55,
+      "tags": ["beta-testing", "feedback", "customer-validation"],
+      "order": 10,
+      "dependencies": ["prd-001"],
+      "phase": "Validation",
+      "deliverables": ["Beta Test Results", "Customer Feedback Report", "Product Updates"],
+      "acceptanceCriteria": ["Beta testing completed", "Critical feedback addressed", "Product validated by customers"]
+    },
+    {
+      "id": "prd-011",
+      "name": "Launch Event Execution",
+      "description": "Execute launch event including product announcement, demonstrations, and media coverage",
+      "category": "Events",
+      "priority": "medium",
+      "estimatedHours": 60,
+      "tags": ["launch-event", "announcement", "demonstration", "media"],
+      "order": 11,
+      "dependencies": ["prd-009"],
+      "phase": "Launch",
+      "deliverables": ["Launch Event", "Product Demonstration", "Media Coverage"],
+      "acceptanceCriteria": ["Event successfully executed", "Product demonstrated effectively", "Media coverage achieved"]
+    },
+    {
+      "id": "prd-012",
+      "name": "Product Launch Execution",
+      "description": "Execute coordinated product launch across all channels and markets",
+      "category": "Execution",
+      "priority": "critical",
+      "estimatedHours": 40,
+      "tags": ["launch-execution", "coordination", "multi-channel"],
+      "order": 12,
+      "dependencies": ["prd-005", "prd-006", "prd-007"],
+      "phase": "Launch",
+      "deliverables": ["Launch Coordination", "Channel Activation", "Market Entry"],
+      "acceptanceCriteria": ["Launch executed on schedule", "All channels activated", "Product available in target markets"]
+    },
+    {
+      "id": "prd-013",
+      "name": "Launch Performance Monitoring",
+      "description": "Monitor launch performance metrics including sales, adoption, and customer feedback",
+      "category": "Monitoring",
+      "priority": "high",
+      "estimatedHours": 45,
+      "tags": ["monitoring", "metrics", "performance", "analytics"],
+      "order": 13,
+      "dependencies": ["prd-012"],
+      "phase": "Post-Launch",
+      "deliverables": ["Performance Dashboard", "Monitoring Reports", "Alert Systems"],
+      "acceptanceCriteria": ["Monitoring systems active", "Key metrics tracked", "Performance alerts configured"]
+    },
+    {
+      "id": "prd-014",
+      "name": "Customer Onboarding & Success",
+      "description": "Implement customer onboarding processes and success programs for new product",
+      "category": "Customer Success",
+      "priority": "high",
+      "estimatedHours": 40,
+      "tags": ["onboarding", "customer-success", "adoption"],
+      "order": 14,
+      "dependencies": ["prd-012"],
+      "phase": "Post-Launch",
+      "deliverables": ["Onboarding Program", "Success Metrics", "Customer Journey Maps"],
+      "acceptanceCriteria": ["Onboarding process operational", "Success metrics defined", "Customer journey optimized"]
+    },
+    {
+      "id": "prd-015",
+      "name": "Post-Launch Optimization",
+      "description": "Analyze launch results and implement optimizations based on market feedback",
+      "category": "Optimization",
+      "priority": "medium",
+      "estimatedHours": 50,
+      "tags": ["optimization", "analysis", "feedback", "iteration"],
+      "order": 15,
+      "dependencies": ["prd-013"],
+      "phase": "Optimization",
+      "deliverables": ["Performance Analysis", "Optimization Plan", "Implementation Roadmap"],
+      "acceptanceCriteria": ["Launch performance analyzed", "Optimization opportunities identified", "Improvement plan implemented"]
+    },
+    {
+      "id": "prd-016",
+      "name": "Launch Review & Lessons Learned",
+      "description": "Conduct comprehensive launch review and document lessons learned for future launches",
+      "category": "Review",
+      "priority": "medium",
+      "estimatedHours": 30,
+      "tags": ["review", "lessons-learned", "retrospective"],
+      "order": 16,
+      "dependencies": ["prd-015"],
+      "phase": "Review",
+      "deliverables": ["Launch Review Report", "Lessons Learned Document", "Best Practices Guide"],
+      "acceptanceCriteria": ["Comprehensive review completed", "Lessons documented", "Recommendations for future launches"]
+    }
+  ],
+  "stakeholders": [
+    {
+      "id": "prd-stakeholder-001",
+      "name": "Product Manager",
+      "role": "Product Manager",
+      "department": "Product",
+      "description": "Owns overall product launch strategy and coordinates cross-functional execution",
+      "color": "#E74C3C",
+      "skills": ["product-management", "strategy", "coordination"],
+      "availability": 100,
+      "order": 1
+    },
+    {
+      "id": "prd-stakeholder-002",
+      "name": "Launch Manager",
+      "role": "Launch Manager",
+      "department": "Product Marketing",
+      "description": "Responsible for launch execution coordination and timeline management",
+      "color": "#3498DB",
+      "skills": ["launch-management", "coordination", "project-management"],
+      "availability": 100,
+      "order": 2
+    },
+    {
+      "id": "prd-stakeholder-003",
+      "name": "Marketing Director",
+      "role": "Marketing Director",
+      "department": "Marketing",
+      "description": "Oversees marketing strategy and campaign execution for product launch",
+      "color": "#9B59B6",
+      "skills": ["marketing-strategy", "campaign-management", "brand"],
+      "availability": 70,
+      "order": 3
+    },
+    {
+      "id": "prd-stakeholder-004",
+      "name": "Sales Director",
+      "role": "Sales Director",
+      "department": "Sales",
+      "description": "Leads sales enablement and channel preparation for product launch",
+      "color": "#1ABC9C",
+      "skills": ["sales-management", "enablement", "channel-development"],
+      "availability": 80,
+      "order": 4
+    },
+    {
+      "id": "prd-stakeholder-005",
+      "name": "Engineering Lead",
+      "role": "Engineering Lead",
+      "department": "Engineering",
+      "description": "Ensures product technical readiness and quality standards",
+      "color": "#F39C12",
+      "skills": ["engineering", "quality-assurance", "technical-leadership"],
+      "availability": 60,
+      "order": 5
+    },
+    {
+      "id": "prd-stakeholder-006",
+      "name": "Quality Assurance Manager",
+      "role": "QA Manager",
+      "department": "Quality",
+      "description": "Validates product quality and readiness for market launch",
+      "color": "#E67E22",
+      "skills": ["quality-assurance", "testing", "validation"],
+      "availability": 80,
+      "order": 6
+    },
+    {
+      "id": "prd-stakeholder-007",
+      "name": "Customer Success Manager",
+      "role": "Customer Success Manager",
+      "department": "Customer Success",
+      "description": "Develops customer onboarding and success programs for new product",
+      "color": "#95A5A6",
+      "skills": ["customer-success", "onboarding", "retention"],
+      "availability": 70,
+      "order": 7
+    },
+    {
+      "id": "prd-stakeholder-008",
+      "name": "Support Manager",
+      "role": "Support Manager",
+      "department": "Customer Support",
+      "description": "Prepares support team and processes for product launch",
+      "color": "#34495E",
+      "skills": ["customer-support", "process-development", "team-management"],
+      "availability": 60,
+      "order": 8
+    },
+    {
+      "id": "prd-stakeholder-009",
+      "name": "Partner Manager",
+      "role": "Partner Manager",
+      "department": "Partnerships",
+      "description": "Manages partner relationships and channel enablement",
+      "color": "#2ECC71",
+      "skills": ["partnership-management", "channel-development", "enablement"],
+      "availability": 50,
+      "order": 9
+    },
+    {
+      "id": "prd-stakeholder-010",
+      "name": "Finance Manager",
+      "role": "Finance Manager",
+      "department": "Finance",
+      "description": "Manages launch budget and financial performance tracking",
+      "color": "#8E44AD",
+      "skills": ["financial-management", "budgeting", "performance-analysis"],
+      "availability": 40,
+      "order": 10
+    },
+    {
+      "id": "prd-stakeholder-011",
+      "name": "Legal Counsel",
+      "role": "Legal Counsel",
+      "department": "Legal",
+      "description": "Ensures regulatory compliance and legal review of launch materials",
+      "color": "#D35400",
+      "skills": ["legal-compliance", "regulatory", "contract-management"],
+      "availability": 30,
+      "order": 11
+    },
+    {
+      "id": "prd-stakeholder-012",
+      "name": "Data Analyst",
+      "role": "Data Analyst",
+      "department": "Analytics",
+      "description": "Provides market analysis and launch performance insights",
+      "color": "#BDC3C7",
+      "skills": ["data-analysis", "market-research", "performance-metrics"],
+      "availability": 60,
+      "order": 12
+    },
+    {
+      "id": "prd-stakeholder-013",
+      "name": "PR Manager",
+      "role": "PR Manager",
+      "department": "Communications",
+      "description": "Manages public relations and external communications for launch",
+      "color": "#16A085",
+      "skills": ["public-relations", "communications", "media-relations"],
+      "availability": 50,
+      "order": 13
+    },
+    {
+      "id": "prd-stakeholder-014",
+      "name": "Executive Sponsor",
+      "role": "Executive Sponsor",
+      "department": "Executive",
+      "description": "Provides executive oversight and strategic direction for launch",
+      "color": "#C0392B",
+      "skills": ["executive-leadership", "strategy", "decision-making"],
+      "availability": 20,
+      "order": 14
+    }
+  ],
+  "assignments": [
+    {
+      "id": "prd-assign-001-001",
+      "taskId": "prd-001",
+      "stakeholderId": "prd-stakeholder-006",
+      "role": "R",
+      "notes": "QA Manager responsible for comprehensive product readiness assessment",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-001-002",
+      "taskId": "prd-001",
+      "stakeholderId": "prd-stakeholder-001",
+      "role": "A",
+      "notes": "Product Manager accountable for overall product readiness decision",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-001-003",
+      "taskId": "prd-001",
+      "stakeholderId": "prd-stakeholder-005",
+      "role": "C",
+      "notes": "Engineering Lead consulted on technical readiness and quality metrics",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-001-004",
+      "taskId": "prd-001",
+      "stakeholderId": "prd-stakeholder-011",
+      "role": "C",
+      "notes": "Legal Counsel consulted on regulatory compliance and approvals",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-001-005",
+      "taskId": "prd-001",
+      "stakeholderId": "prd-stakeholder-014",
+      "role": "I",
+      "notes": "Executive Sponsor informed about product readiness status",
+      "confidence": 8,
+      "isRequired": false
+    },
+    {
+      "id": "prd-assign-002-001",
+      "taskId": "prd-002",
+      "stakeholderId": "prd-stakeholder-012",
+      "role": "R",
+      "notes": "Data Analyst responsible for market analysis and competitive research",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-002-002",
+      "taskId": "prd-002",
+      "stakeholderId": "prd-stakeholder-001",
+      "role": "A",
+      "notes": "Product Manager accountable for positioning strategy and market analysis",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-002-003",
+      "taskId": "prd-002",
+      "stakeholderId": "prd-stakeholder-003",
+      "role": "C",
+      "notes": "Marketing Director consulted on market positioning and competitive analysis",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-002-004",
+      "taskId": "prd-002",
+      "stakeholderId": "prd-stakeholder-004",
+      "role": "C",
+      "notes": "Sales Director consulted on market opportunities and competitive positioning",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-003-001",
+      "taskId": "prd-003",
+      "stakeholderId": "prd-stakeholder-001",
+      "role": "R",
+      "notes": "Product Manager responsible for overall GTM strategy development",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-003-002",
+      "taskId": "prd-003",
+      "stakeholderId": "prd-stakeholder-014",
+      "role": "A",
+      "notes": "Executive Sponsor accountable for GTM strategy approval and alignment",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-003-003",
+      "taskId": "prd-003",
+      "stakeholderId": "prd-stakeholder-003",
+      "role": "C",
+      "notes": "Marketing Director consulted on marketing aspects of GTM strategy",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-003-004",
+      "taskId": "prd-003",
+      "stakeholderId": "prd-stakeholder-004",
+      "role": "C",
+      "notes": "Sales Director consulted on sales channel strategy and pricing",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-003-005",
+      "taskId": "prd-003",
+      "stakeholderId": "prd-stakeholder-010",
+      "role": "C",
+      "notes": "Finance Manager consulted on pricing model and financial projections",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-004-001",
+      "taskId": "prd-004",
+      "stakeholderId": "prd-stakeholder-002",
+      "role": "R",
+      "notes": "Launch Manager responsible for detailed timeline and milestone planning",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-004-002",
+      "taskId": "prd-004",
+      "stakeholderId": "prd-stakeholder-001",
+      "role": "A",
+      "notes": "Product Manager accountable for launch timeline approval and coordination",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-004-003",
+      "taskId": "prd-004",
+      "stakeholderId": "prd-stakeholder-003",
+      "role": "C",
+      "notes": "Marketing Director consulted on marketing timeline and dependencies",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-004-004",
+      "taskId": "prd-004",
+      "stakeholderId": "prd-stakeholder-004",
+      "role": "C",
+      "notes": "Sales Director consulted on sales readiness timeline",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-005-001",
+      "taskId": "prd-005",
+      "stakeholderId": "prd-stakeholder-003",
+      "role": "R",
+      "notes": "Marketing Director responsible for marketing campaign development",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-005-002",
+      "taskId": "prd-005",
+      "stakeholderId": "prd-stakeholder-001",
+      "role": "A",
+      "notes": "Product Manager accountable for campaign alignment with product strategy",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-005-003",
+      "taskId": "prd-005",
+      "stakeholderId": "prd-stakeholder-013",
+      "role": "C",
+      "notes": "PR Manager consulted on public relations and media strategy",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-005-004",
+      "taskId": "prd-005",
+      "stakeholderId": "prd-stakeholder-010",
+      "role": "C",
+      "notes": "Finance Manager consulted on marketing budget allocation",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-006-001",
+      "taskId": "prd-006",
+      "stakeholderId": "prd-stakeholder-004",
+      "role": "R",
+      "notes": "Sales Director responsible for sales enablement and training",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-006-002",
+      "taskId": "prd-006",
+      "stakeholderId": "prd-stakeholder-001",
+      "role": "A",
+      "notes": "Product Manager accountable for sales enablement content accuracy",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-006-003",
+      "taskId": "prd-006",
+      "stakeholderId": "prd-stakeholder-003",
+      "role": "C",
+      "notes": "Marketing Director consulted on sales collateral and messaging",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-006-004",
+      "taskId": "prd-006",
+      "stakeholderId": "prd-stakeholder-002",
+      "role": "I",
+      "notes": "Launch Manager informed about sales readiness timeline",
+      "confidence": 7,
+      "isRequired": false
+    },
+    {
+      "id": "prd-assign-007-001",
+      "taskId": "prd-007",
+      "stakeholderId": "prd-stakeholder-008",
+      "role": "R",
+      "notes": "Support Manager responsible for customer support preparation",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-007-002",
+      "taskId": "prd-007",
+      "stakeholderId": "prd-stakeholder-007",
+      "role": "A",
+      "notes": "Customer Success Manager accountable for support readiness and processes",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-007-003",
+      "taskId": "prd-007",
+      "stakeholderId": "prd-stakeholder-005",
+      "role": "C",
+      "notes": "Engineering Lead consulted on technical support requirements",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-007-004",
+      "taskId": "prd-007",
+      "stakeholderId": "prd-stakeholder-001",
+      "role": "I",
+      "notes": "Product Manager informed about support readiness status",
+      "confidence": 7,
+      "isRequired": false
+    },
+    {
+      "id": "prd-assign-008-001",
+      "taskId": "prd-008",
+      "stakeholderId": "prd-stakeholder-009",
+      "role": "R",
+      "notes": "Partner Manager responsible for partner and channel preparation",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-008-002",
+      "taskId": "prd-008",
+      "stakeholderId": "prd-stakeholder-004",
+      "role": "A",
+      "notes": "Sales Director accountable for channel strategy and partner enablement",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-008-003",
+      "taskId": "prd-008",
+      "stakeholderId": "prd-stakeholder-003",
+      "role": "C",
+      "notes": "Marketing Director consulted on partner marketing materials",
+      "confidence": 7,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-009-001",
+      "taskId": "prd-009",
+      "stakeholderId": "prd-stakeholder-013",
+      "role": "R",
+      "notes": "PR Manager responsible for launch communication strategy",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-009-002",
+      "taskId": "prd-009",
+      "stakeholderId": "prd-stakeholder-003",
+      "role": "A",
+      "notes": "Marketing Director accountable for communication strategy approval",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-009-003",
+      "taskId": "prd-009",
+      "stakeholderId": "prd-stakeholder-001",
+      "role": "C",
+      "notes": "Product Manager consulted on product messaging and positioning",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-009-004",
+      "taskId": "prd-009",
+      "stakeholderId": "prd-stakeholder-014",
+      "role": "I",
+      "notes": "Executive Sponsor informed about communication strategy",
+      "confidence": 8,
+      "isRequired": false
+    },
+    {
+      "id": "prd-assign-010-001",
+      "taskId": "prd-010",
+      "stakeholderId": "prd-stakeholder-001",
+      "role": "R",
+      "notes": "Product Manager responsible for beta testing coordination",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-010-002",
+      "taskId": "prd-010",
+      "stakeholderId": "prd-stakeholder-007",
+      "role": "A",
+      "notes": "Customer Success Manager accountable for beta customer experience",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-010-003",
+      "taskId": "prd-010",
+      "stakeholderId": "prd-stakeholder-006",
+      "role": "C",
+      "notes": "QA Manager consulted on beta testing methodology and quality assessment",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-010-004",
+      "taskId": "prd-010",
+      "stakeholderId": "prd-stakeholder-005",
+      "role": "C",
+      "notes": "Engineering Lead consulted on technical feedback integration",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-011-001",
+      "taskId": "prd-011",
+      "stakeholderId": "prd-stakeholder-003",
+      "role": "R",
+      "notes": "Marketing Director responsible for launch event execution",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-011-002",
+      "taskId": "prd-011",
+      "stakeholderId": "prd-stakeholder-001",
+      "role": "A",
+      "notes": "Product Manager accountable for launch event content and messaging",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-011-003",
+      "taskId": "prd-011",
+      "stakeholderId": "prd-stakeholder-013",
+      "role": "C",
+      "notes": "PR Manager consulted on media coverage and press relations",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-011-004",
+      "taskId": "prd-011",
+      "stakeholderId": "prd-stakeholder-014",
+      "role": "I",
+      "notes": "Executive Sponsor informed about launch event and may participate",
+      "confidence": 7,
+      "isRequired": false
+    },
+    {
+      "id": "prd-assign-012-001",
+      "taskId": "prd-012",
+      "stakeholderId": "prd-stakeholder-002",
+      "role": "R",
+      "notes": "Launch Manager responsible for coordinating launch execution",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-012-002",
+      "taskId": "prd-012",
+      "stakeholderId": "prd-stakeholder-001",
+      "role": "A",
+      "notes": "Product Manager accountable for overall launch success",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-012-003",
+      "taskId": "prd-012",
+      "stakeholderId": "prd-stakeholder-003",
+      "role": "C",
+      "notes": "Marketing Director consulted on marketing channel activation",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-012-004",
+      "taskId": "prd-012",
+      "stakeholderId": "prd-stakeholder-004",
+      "role": "C",
+      "notes": "Sales Director consulted on sales channel activation",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-012-005",
+      "taskId": "prd-012",
+      "stakeholderId": "prd-stakeholder-014",
+      "role": "I",
+      "notes": "Executive Sponsor informed about launch execution status",
+      "confidence": 8,
+      "isRequired": false
+    },
+    {
+      "id": "prd-assign-013-001",
+      "taskId": "prd-013",
+      "stakeholderId": "prd-stakeholder-012",
+      "role": "R",
+      "notes": "Data Analyst responsible for launch performance monitoring and reporting",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-013-002",
+      "taskId": "prd-013",
+      "stakeholderId": "prd-stakeholder-001",
+      "role": "A",
+      "notes": "Product Manager accountable for performance monitoring strategy",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-013-003",
+      "taskId": "prd-013",
+      "stakeholderId": "prd-stakeholder-010",
+      "role": "C",
+      "notes": "Finance Manager consulted on financial performance metrics",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-013-004",
+      "taskId": "prd-013",
+      "stakeholderId": "prd-stakeholder-003",
+      "role": "I",
+      "notes": "Marketing Director informed about marketing performance metrics",
+      "confidence": 7,
+      "isRequired": false
+    },
+    {
+      "id": "prd-assign-014-001",
+      "taskId": "prd-014",
+      "stakeholderId": "prd-stakeholder-007",
+      "role": "R",
+      "notes": "Customer Success Manager responsible for onboarding and success programs",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-014-002",
+      "taskId": "prd-014",
+      "stakeholderId": "prd-stakeholder-001",
+      "role": "A",
+      "notes": "Product Manager accountable for customer success strategy alignment",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-014-003",
+      "taskId": "prd-014",
+      "stakeholderId": "prd-stakeholder-008",
+      "role": "C",
+      "notes": "Support Manager consulted on customer support integration",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-015-001",
+      "taskId": "prd-015",
+      "stakeholderId": "prd-stakeholder-001",
+      "role": "R",
+      "notes": "Product Manager responsible for post-launch optimization strategy",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-015-002",
+      "taskId": "prd-015",
+      "stakeholderId": "prd-stakeholder-014",
+      "role": "A",
+      "notes": "Executive Sponsor accountable for optimization investment decisions",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-015-003",
+      "taskId": "prd-015",
+      "stakeholderId": "prd-stakeholder-012",
+      "role": "C",
+      "notes": "Data Analyst consulted on performance analysis and optimization opportunities",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-015-004",
+      "taskId": "prd-015",
+      "stakeholderId": "prd-stakeholder-005",
+      "role": "C",
+      "notes": "Engineering Lead consulted on technical optimization implementation",
+      "confidence": 7,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-016-001",
+      "taskId": "prd-016",
+      "stakeholderId": "prd-stakeholder-002",
+      "role": "R",
+      "notes": "Launch Manager responsible for conducting launch review and documenting lessons",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-016-002",
+      "taskId": "prd-016",
+      "stakeholderId": "prd-stakeholder-001",
+      "role": "A",
+      "notes": "Product Manager accountable for lessons learned integration into future launches",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-016-003",
+      "taskId": "prd-016",
+      "stakeholderId": "prd-stakeholder-003",
+      "role": "C",
+      "notes": "Marketing Director consulted on marketing lessons learned",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-016-004",
+      "taskId": "prd-016",
+      "stakeholderId": "prd-stakeholder-004",
+      "role": "C",
+      "notes": "Sales Director consulted on sales process improvements",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "prd-assign-016-005",
+      "taskId": "prd-016",
+      "stakeholderId": "prd-stakeholder-014",
+      "role": "I",
+      "notes": "Executive Sponsor informed about launch review results and recommendations",
+      "confidence": 7,
+      "isRequired": false
+    }
+  ],
+  "metadata": {
+    "version": "2.0.0",
+    "author": "RACI Matrix Pro Product Team",
+    "industry": "Technology & Product Management",
+    "organizationSize": "large",
+    "methodology": "Stage-Gate Product Launch Process",
+    "compliance": ["FDA", "CE", "FCC", "GDPR"],
+    "bestPractices": [
+      "Cross-functional launch team with clear accountability",
+      "Stage-gate process with go/no-go decision points",
+      "Beta testing with real customers before full launch",
+      "Multi-channel launch strategy with coordinated timing",
+      "Real-time performance monitoring and optimization",
+      "Comprehensive launch readiness assessment",
+      "Post-launch review and lessons learned documentation",
+      "Customer-centric onboarding and success programs"
+    ],
+    "prerequisites": [
+      "Product development completed and tested",
+      "Market research and competitive analysis available",
+      "Launch budget approved and allocated",
+      "Cross-functional launch team assembled",
+      "Regulatory approvals obtained (if applicable)",
+      "Go-to-market strategy defined and approved"
+    ],
+    "estimatedDuration": "6-9 months",
+    "teamSize": "12-20 people",
+    "lastReviewed": "2024-08-15T00:00:00.000Z",
+    "reviewedBy": "Chief Product Officer"
+  },
+  "usageCount": 0,
+  "rating": 4.7,
+  "reviewCount": 156,
+  "createdAt": "2024-03-01T11:00:00.000Z",
+  "updatedAt": "2024-08-15T16:30:00.000Z",
+  "createdBy": "system",
+  "organizationId": null
+}

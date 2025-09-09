@@ -1,0 +1,840 @@
+{
+  "id": "8b7c6d5e-4f3e-5b6c-9d0e-2f3e4b5c6d7e",
+  "name": "Marketing Campaign Management",
+  "description": "Comprehensive RACI template for marketing campaign management from strategy development through execution, monitoring, and post-campaign analysis.",
+  "category": "marketing",
+  "tags": ["marketing", "campaign", "digital-marketing", "content", "analytics", "brand"],
+  "isPublic": true,
+  "isBuiltIn": true,
+  "complexity": "moderate",
+  "status": "active",
+  "tasks": [
+    {
+      "id": "mkt-001",
+      "name": "Campaign Strategy Development",
+      "description": "Define campaign objectives, target audience, key messages, and success metrics",
+      "category": "Strategy",
+      "priority": "critical",
+      "estimatedHours": 35,
+      "tags": ["strategy", "planning", "objectives"],
+      "order": 1,
+      "phase": "Planning",
+      "deliverables": ["Campaign Brief", "Target Audience Analysis", "Success Metrics Framework"],
+      "acceptanceCriteria": ["Clear campaign objectives defined", "Target audience segmented", "KPIs established"]
+    },
+    {
+      "id": "mkt-002",
+      "name": "Market Research & Analysis",
+      "description": "Conduct competitive analysis, market trends research, and audience insights gathering",
+      "category": "Research",
+      "priority": "high",
+      "estimatedHours": 40,
+      "tags": ["research", "competitive-analysis", "market-trends"],
+      "order": 2,
+      "dependencies": ["mkt-001"],
+      "phase": "Research",
+      "deliverables": ["Market Research Report", "Competitive Analysis", "Consumer Insights Report"],
+      "acceptanceCriteria": ["Market opportunities identified", "Competitive landscape mapped", "Audience insights validated"]
+    },
+    {
+      "id": "mkt-003",
+      "name": "Budget Planning & Allocation",
+      "description": "Develop campaign budget, allocate resources across channels, and establish cost controls",
+      "category": "Finance",
+      "priority": "critical",
+      "estimatedHours": 25,
+      "tags": ["budget", "finance", "resource-allocation"],
+      "order": 3,
+      "dependencies": ["mkt-001"],
+      "phase": "Planning",
+      "deliverables": ["Campaign Budget", "Channel Budget Allocation", "ROI Projections"],
+      "acceptanceCriteria": ["Budget approved by stakeholders", "Channel allocations optimized", "Cost tracking mechanisms in place"]
+    },
+    {
+      "id": "mkt-004",
+      "name": "Creative Concept Development",
+      "description": "Develop creative concepts, messaging framework, and visual identity for the campaign",
+      "category": "Creative",
+      "priority": "critical",
+      "estimatedHours": 60,
+      "tags": ["creative", "concept", "messaging", "visual-identity"],
+      "order": 4,
+      "dependencies": ["mkt-002"],
+      "phase": "Creative",
+      "deliverables": ["Creative Concepts", "Messaging Framework", "Visual Identity Guidelines"],
+      "acceptanceCriteria": ["Creative concepts align with strategy", "Messaging resonates with target audience", "Visual identity consistent with brand"]
+    },
+    {
+      "id": "mkt-005",
+      "name": "Content Creation & Production",
+      "description": "Create campaign content including copy, visuals, videos, and interactive elements",
+      "category": "Content",
+      "priority": "critical",
+      "estimatedHours": 80,
+      "tags": ["content", "copywriting", "design", "video"],
+      "order": 5,
+      "dependencies": ["mkt-004"],
+      "phase": "Production",
+      "deliverables": ["Campaign Copy", "Visual Assets", "Video Content", "Interactive Elements"],
+      "acceptanceCriteria": ["All content meets quality standards", "Content optimized for each channel", "Brand guidelines followed"]
+    },
+    {
+      "id": "mkt-006",
+      "name": "Digital Channel Setup",
+      "description": "Set up and configure digital marketing channels including social media, email, and advertising platforms",
+      "category": "Digital",
+      "priority": "high",
+      "estimatedHours": 45,
+      "tags": ["digital", "social-media", "email", "advertising"],
+      "order": 6,
+      "dependencies": ["mkt-005"],
+      "phase": "Setup",
+      "deliverables": ["Channel Configurations", "Audience Targeting Setup", "Tracking Implementation"],
+      "acceptanceCriteria": ["All channels properly configured", "Tracking pixels installed", "Audience segments created"]
+    },
+    {
+      "id": "mkt-007",
+      "name": "Traditional Media Coordination",
+      "description": "Coordinate traditional media placements including print, radio, TV, and outdoor advertising",
+      "category": "Traditional Media",
+      "priority": "medium",
+      "estimatedHours": 35,
+      "tags": ["traditional-media", "print", "radio", "tv", "outdoor"],
+      "order": 7,
+      "dependencies": ["mkt-005"],
+      "phase": "Setup",
+      "deliverables": ["Media Plan", "Insertion Orders", "Production Specifications"],
+      "acceptanceCriteria": ["Media placements booked", "Production specs delivered", "Timeline coordination confirmed"]
+    },
+    {
+      "id": "mkt-008",
+      "name": "Campaign Launch Coordination",
+      "description": "Coordinate campaign launch across all channels with timing optimization and contingency planning",
+      "category": "Execution",
+      "priority": "critical",
+      "estimatedHours": 30,
+      "tags": ["launch", "coordination", "timing", "contingency"],
+      "order": 8,
+      "dependencies": ["mkt-006", "mkt-007"],
+      "phase": "Launch",
+      "deliverables": ["Launch Timeline", "Channel Coordination Plan", "Contingency Procedures"],
+      "acceptanceCriteria": ["Launch sequence optimized", "All channels synchronized", "Backup plans ready"]
+    },
+    {
+      "id": "mkt-009",
+      "name": "Performance Monitoring & Analytics",
+      "description": "Monitor campaign performance in real-time and analyze key metrics across all channels",
+      "category": "Analytics",
+      "priority": "high",
+      "estimatedHours": 50,
+      "tags": ["monitoring", "analytics", "kpis", "real-time"],
+      "order": 9,
+      "dependencies": ["mkt-008"],
+      "phase": "Execution",
+      "deliverables": ["Performance Dashboard", "Daily Reports", "Alert Systems"],
+      "acceptanceCriteria": ["Real-time monitoring active", "KPI tracking functional", "Automated reporting in place"]
+    },
+    {
+      "id": "mkt-010",
+      "name": "Campaign Optimization",
+      "description": "Optimize campaign performance through A/B testing, budget reallocation, and content refinement",
+      "category": "Optimization",
+      "priority": "high",
+      "estimatedHours": 45,
+      "tags": ["optimization", "ab-testing", "budget-reallocation"],
+      "order": 10,
+      "dependencies": ["mkt-009"],
+      "phase": "Optimization",
+      "deliverables": ["Optimization Reports", "A/B Test Results", "Budget Reallocation Plan"],
+      "acceptanceCriteria": ["Performance improvements identified", "Tests statistically significant", "Optimizations implemented"]
+    },
+    {
+      "id": "mkt-011",
+      "name": "Stakeholder Communication",
+      "description": "Provide regular updates to stakeholders on campaign progress, performance, and insights",
+      "category": "Communication",
+      "priority": "medium",
+      "estimatedHours": 25,
+      "tags": ["communication", "reporting", "stakeholders"],
+      "order": 11,
+      "dependencies": ["mkt-009"],
+      "phase": "Execution",
+      "deliverables": ["Stakeholder Reports", "Executive Dashboards", "Progress Updates"],
+      "acceptanceCriteria": ["Regular reporting schedule maintained", "Stakeholders informed of key developments", "Decision support provided"]
+    },
+    {
+      "id": "mkt-012",
+      "name": "Crisis Management & Response",
+      "description": "Monitor for potential issues and execute crisis response procedures if needed",
+      "category": "Risk Management",
+      "priority": "medium",
+      "estimatedHours": 20,
+      "tags": ["crisis-management", "risk", "response"],
+      "order": 12,
+      "dependencies": ["mkt-008"],
+      "phase": "Execution",
+      "deliverables": ["Risk Assessment", "Crisis Response Plan", "Escalation Procedures"],
+      "acceptanceCriteria": ["Risk monitoring active", "Response procedures defined", "Escalation paths clear"]
+    },
+    {
+      "id": "mkt-013",
+      "name": "Campaign Completion & Analysis",
+      "description": "Complete campaign execution and conduct comprehensive performance analysis",
+      "category": "Analysis",
+      "priority": "high",
+      "estimatedHours": 40,
+      "tags": ["completion", "analysis", "performance"],
+      "order": 13,
+      "dependencies": ["mkt-010"],
+      "phase": "Analysis",
+      "deliverables": ["Final Performance Report", "ROI Analysis", "Campaign Insights"],
+      "acceptanceCriteria": ["All campaign activities completed", "Performance analyzed against objectives", "ROI calculated and validated"]
+    },
+    {
+      "id": "mkt-014",
+      "name": "Post-Campaign Review & Lessons Learned",
+      "description": "Conduct post-campaign review, document lessons learned, and identify improvement opportunities",
+      "category": "Review",
+      "priority": "medium",
+      "estimatedHours": 25,
+      "tags": ["review", "lessons-learned", "improvement"],
+      "order": 14,
+      "dependencies": ["mkt-013"],
+      "phase": "Review",
+      "deliverables": ["Post-Campaign Review", "Lessons Learned Document", "Best Practices Guide"],
+      "acceptanceCriteria": ["Team feedback collected", "Lessons documented", "Improvements identified for future campaigns"]
+    }
+  ],
+  "stakeholders": [
+    {
+      "id": "mkt-stakeholder-001",
+      "name": "Marketing Director",
+      "role": "Marketing Director",
+      "department": "Marketing",
+      "description": "Oversees overall marketing strategy and campaign direction",
+      "color": "#E74C3C",
+      "skills": ["strategy", "leadership", "brand-management"],
+      "availability": 60,
+      "order": 1
+    },
+    {
+      "id": "mkt-stakeholder-002",
+      "name": "Campaign Manager",
+      "role": "Campaign Manager",
+      "department": "Marketing",
+      "description": "Responsible for day-to-day campaign execution and coordination",
+      "color": "#3498DB",
+      "skills": ["campaign-management", "coordination", "project-management"],
+      "availability": 100,
+      "order": 2
+    },
+    {
+      "id": "mkt-stakeholder-003",
+      "name": "Creative Director",
+      "role": "Creative Director",
+      "department": "Creative",
+      "description": "Leads creative concept development and ensures brand consistency",
+      "color": "#9B59B6",
+      "skills": ["creative-direction", "brand-management", "design"],
+      "availability": 70,
+      "order": 3
+    },
+    {
+      "id": "mkt-stakeholder-004",
+      "name": "Digital Marketing Specialist",
+      "role": "Digital Marketing Specialist",
+      "department": "Digital Marketing",
+      "description": "Manages digital channels including social media, email, and online advertising",
+      "color": "#1ABC9C",
+      "skills": ["digital-marketing", "social-media", "ppc", "email-marketing"],
+      "availability": 100,
+      "order": 4
+    },
+    {
+      "id": "mkt-stakeholder-005",
+      "name": "Content Creator",
+      "role": "Content Creator",
+      "department": "Content",
+      "description": "Creates written, visual, and video content for the campaign",
+      "color": "#F39C12",
+      "skills": ["copywriting", "content-creation", "storytelling"],
+      "availability": 100,
+      "order": 5
+    },
+    {
+      "id": "mkt-stakeholder-006",
+      "name": "Graphic Designer",
+      "role": "Graphic Designer",
+      "department": "Creative",
+      "description": "Creates visual assets and ensures design consistency",
+      "color": "#E67E22",
+      "skills": ["graphic-design", "visual-identity", "adobe-creative"],
+      "availability": 80,
+      "order": 6
+    },
+    {
+      "id": "mkt-stakeholder-007",
+      "name": "Media Buyer",
+      "role": "Media Buyer",
+      "department": "Media",
+      "description": "Manages media purchases and placement negotiations",
+      "color": "#95A5A6",
+      "skills": ["media-buying", "negotiation", "traditional-media"],
+      "availability": 60,
+      "order": 7
+    },
+    {
+      "id": "mkt-stakeholder-008",
+      "name": "Marketing Analyst",
+      "role": "Marketing Analyst",
+      "department": "Analytics",
+      "description": "Analyzes campaign performance and provides data-driven insights",
+      "color": "#34495E",
+      "skills": ["analytics", "data-analysis", "reporting", "insights"],
+      "availability": 80,
+      "order": 8
+    },
+    {
+      "id": "mkt-stakeholder-009",
+      "name": "Brand Manager",
+      "role": "Brand Manager",
+      "department": "Brand",
+      "description": "Ensures brand consistency and guidelines compliance",
+      "color": "#2ECC71",
+      "skills": ["brand-management", "guidelines", "consistency"],
+      "availability": 50,
+      "order": 9
+    },
+    {
+      "id": "mkt-stakeholder-010",
+      "name": "Finance Manager",
+      "role": "Finance Manager",
+      "department": "Finance",
+      "description": "Manages campaign budget and financial controls",
+      "color": "#8E44AD",
+      "skills": ["budget-management", "financial-analysis", "cost-control"],
+      "availability": 40,
+      "order": 10
+    },
+    {
+      "id": "mkt-stakeholder-011",
+      "name": "Legal Advisor",
+      "role": "Legal Advisor",
+      "department": "Legal",
+      "description": "Ensures compliance with advertising regulations and legal requirements",
+      "color": "#D35400",
+      "skills": ["legal-compliance", "advertising-law", "risk-assessment"],
+      "availability": 20,
+      "order": 11
+    },
+    {
+      "id": "mkt-stakeholder-012",
+      "name": "External Agency",
+      "role": "External Agency",
+      "department": "External",
+      "description": "Provides specialized services and additional capacity",
+      "color": "#BDC3C7",
+      "skills": ["specialized-services", "additional-capacity", "expertise"],
+      "availability": 70,
+      "order": 12
+    }
+  ],
+  "assignments": [
+    {
+      "id": "mkt-assign-001-001",
+      "taskId": "mkt-001",
+      "stakeholderId": "mkt-stakeholder-001",
+      "role": "A",
+      "notes": "Marketing Director accountable for overall campaign strategy alignment with business objectives",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-001-002",
+      "taskId": "mkt-001",
+      "stakeholderId": "mkt-stakeholder-002",
+      "role": "R",
+      "notes": "Campaign Manager responsible for developing detailed strategy and execution plan",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-001-003",
+      "taskId": "mkt-001",
+      "stakeholderId": "mkt-stakeholder-009",
+      "role": "C",
+      "notes": "Brand Manager consulted to ensure strategy aligns with brand positioning",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-001-004",
+      "taskId": "mkt-001",
+      "stakeholderId": "mkt-stakeholder-008",
+      "role": "C",
+      "notes": "Marketing Analyst consulted for data-driven strategy insights",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-002-001",
+      "taskId": "mkt-002",
+      "stakeholderId": "mkt-stakeholder-008",
+      "role": "R",
+      "notes": "Marketing Analyst responsible for conducting market research and competitive analysis",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-002-002",
+      "taskId": "mkt-002",
+      "stakeholderId": "mkt-stakeholder-002",
+      "role": "A",
+      "notes": "Campaign Manager accountable for research quality and timeline",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-002-003",
+      "taskId": "mkt-002",
+      "stakeholderId": "mkt-stakeholder-012",
+      "role": "C",
+      "notes": "External Agency consulted for additional research capabilities",
+      "confidence": 7,
+      "isRequired": false
+    },
+    {
+      "id": "mkt-assign-003-001",
+      "taskId": "mkt-003",
+      "stakeholderId": "mkt-stakeholder-010",
+      "role": "R",
+      "notes": "Finance Manager responsible for budget development and allocation",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-003-002",
+      "taskId": "mkt-003",
+      "stakeholderId": "mkt-stakeholder-001",
+      "role": "A",
+      "notes": "Marketing Director accountable for budget approval and strategic allocation",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-003-003",
+      "taskId": "mkt-003",
+      "stakeholderId": "mkt-stakeholder-002",
+      "role": "C",
+      "notes": "Campaign Manager consulted on operational budget requirements",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-004-001",
+      "taskId": "mkt-004",
+      "stakeholderId": "mkt-stakeholder-003",
+      "role": "R",
+      "notes": "Creative Director responsible for creative concept development and direction",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-004-002",
+      "taskId": "mkt-004",
+      "stakeholderId": "mkt-stakeholder-001",
+      "role": "A",
+      "notes": "Marketing Director accountable for creative strategy alignment and approval",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-004-003",
+      "taskId": "mkt-004",
+      "stakeholderId": "mkt-stakeholder-009",
+      "role": "C",
+      "notes": "Brand Manager consulted to ensure brand consistency and guidelines compliance",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-004-004",
+      "taskId": "mkt-004",
+      "stakeholderId": "mkt-stakeholder-002",
+      "role": "I",
+      "notes": "Campaign Manager informed about creative direction for execution planning",
+      "confidence": 7,
+      "isRequired": false
+    },
+    {
+      "id": "mkt-assign-005-001",
+      "taskId": "mkt-005",
+      "stakeholderId": "mkt-stakeholder-005",
+      "role": "R",
+      "notes": "Content Creator responsible for creating campaign copy and written content",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-005-002",
+      "taskId": "mkt-005",
+      "stakeholderId": "mkt-stakeholder-006",
+      "role": "R",
+      "notes": "Graphic Designer responsible for creating visual assets and design elements",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-005-003",
+      "taskId": "mkt-005",
+      "stakeholderId": "mkt-stakeholder-003",
+      "role": "A",
+      "notes": "Creative Director accountable for content quality and creative standards",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-005-004",
+      "taskId": "mkt-005",
+      "stakeholderId": "mkt-stakeholder-009",
+      "role": "C",
+      "notes": "Brand Manager consulted for brand guidelines compliance",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-005-005",
+      "taskId": "mkt-005",
+      "stakeholderId": "mkt-stakeholder-011",
+      "role": "C",
+      "notes": "Legal Advisor consulted for content compliance and legal review",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-006-001",
+      "taskId": "mkt-006",
+      "stakeholderId": "mkt-stakeholder-004",
+      "role": "R",
+      "notes": "Digital Marketing Specialist responsible for digital channel setup and configuration",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-006-002",
+      "taskId": "mkt-006",
+      "stakeholderId": "mkt-stakeholder-002",
+      "role": "A",
+      "notes": "Campaign Manager accountable for digital channel integration and timeline",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-006-003",
+      "taskId": "mkt-006",
+      "stakeholderId": "mkt-stakeholder-008",
+      "role": "C",
+      "notes": "Marketing Analyst consulted for tracking and analytics setup",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-007-001",
+      "taskId": "mkt-007",
+      "stakeholderId": "mkt-stakeholder-007",
+      "role": "R",
+      "notes": "Media Buyer responsible for traditional media coordination and placement",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-007-002",
+      "taskId": "mkt-007",
+      "stakeholderId": "mkt-stakeholder-002",
+      "role": "A",
+      "notes": "Campaign Manager accountable for media integration and coordination",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-007-003",
+      "taskId": "mkt-007",
+      "stakeholderId": "mkt-stakeholder-010",
+      "role": "C",
+      "notes": "Finance Manager consulted for media budget management and contracts",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-008-001",
+      "taskId": "mkt-008",
+      "stakeholderId": "mkt-stakeholder-002",
+      "role": "R",
+      "notes": "Campaign Manager responsible for coordinating campaign launch across all channels",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-008-002",
+      "taskId": "mkt-008",
+      "stakeholderId": "mkt-stakeholder-001",
+      "role": "A",
+      "notes": "Marketing Director accountable for launch approval and go-live decision",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-008-003",
+      "taskId": "mkt-008",
+      "stakeholderId": "mkt-stakeholder-004",
+      "role": "C",
+      "notes": "Digital Marketing Specialist consulted for digital channel launch coordination",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-008-004",
+      "taskId": "mkt-008",
+      "stakeholderId": "mkt-stakeholder-007",
+      "role": "C",
+      "notes": "Media Buyer consulted for traditional media launch timing",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-009-001",
+      "taskId": "mkt-009",
+      "stakeholderId": "mkt-stakeholder-008",
+      "role": "R",
+      "notes": "Marketing Analyst responsible for performance monitoring and analytics",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-009-002",
+      "taskId": "mkt-009",
+      "stakeholderId": "mkt-stakeholder-002",
+      "role": "A",
+      "notes": "Campaign Manager accountable for monitoring processes and performance reporting",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-009-003",
+      "taskId": "mkt-009",
+      "stakeholderId": "mkt-stakeholder-004",
+      "role": "C",
+      "notes": "Digital Marketing Specialist consulted for digital performance insights",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-010-001",
+      "taskId": "mkt-010",
+      "stakeholderId": "mkt-stakeholder-002",
+      "role": "R",
+      "notes": "Campaign Manager responsible for implementing optimization strategies",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-010-002",
+      "taskId": "mkt-010",
+      "stakeholderId": "mkt-stakeholder-001",
+      "role": "A",
+      "notes": "Marketing Director accountable for optimization decisions and budget reallocation",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-010-003",
+      "taskId": "mkt-010",
+      "stakeholderId": "mkt-stakeholder-008",
+      "role": "C",
+      "notes": "Marketing Analyst consulted for performance data analysis and recommendations",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-010-004",
+      "taskId": "mkt-010",
+      "stakeholderId": "mkt-stakeholder-004",
+      "role": "C",
+      "notes": "Digital Marketing Specialist consulted for digital optimization implementation",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-011-001",
+      "taskId": "mkt-011",
+      "stakeholderId": "mkt-stakeholder-002",
+      "role": "R",
+      "notes": "Campaign Manager responsible for stakeholder communication and reporting",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-011-002",
+      "taskId": "mkt-011",
+      "stakeholderId": "mkt-stakeholder-001",
+      "role": "A",
+      "notes": "Marketing Director accountable for stakeholder relationship management",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-011-003",
+      "taskId": "mkt-011",
+      "stakeholderId": "mkt-stakeholder-008",
+      "role": "C",
+      "notes": "Marketing Analyst consulted for performance data and insights for reports",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-012-001",
+      "taskId": "mkt-012",
+      "stakeholderId": "mkt-stakeholder-002",
+      "role": "R",
+      "notes": "Campaign Manager responsible for crisis monitoring and initial response",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-012-002",
+      "taskId": "mkt-012",
+      "stakeholderId": "mkt-stakeholder-001",
+      "role": "A",
+      "notes": "Marketing Director accountable for crisis decision-making and escalation",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-012-003",
+      "taskId": "mkt-012",
+      "stakeholderId": "mkt-stakeholder-011",
+      "role": "C",
+      "notes": "Legal Advisor consulted for legal implications and compliance issues",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-012-004",
+      "taskId": "mkt-012",
+      "stakeholderId": "mkt-stakeholder-009",
+      "role": "C",
+      "notes": "Brand Manager consulted for brand protection and reputation management",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-013-001",
+      "taskId": "mkt-013",
+      "stakeholderId": "mkt-stakeholder-008",
+      "role": "R",
+      "notes": "Marketing Analyst responsible for comprehensive performance analysis",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-013-002",
+      "taskId": "mkt-013",
+      "stakeholderId": "mkt-stakeholder-002",
+      "role": "A",
+      "notes": "Campaign Manager accountable for campaign completion and final reporting",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-013-003",
+      "taskId": "mkt-013",
+      "stakeholderId": "mkt-stakeholder-010",
+      "role": "C",
+      "notes": "Finance Manager consulted for ROI calculation and financial analysis",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-013-004",
+      "taskId": "mkt-013",
+      "stakeholderId": "mkt-stakeholder-001",
+      "role": "I",
+      "notes": "Marketing Director informed about campaign results and strategic insights",
+      "confidence": 8,
+      "isRequired": false
+    },
+    {
+      "id": "mkt-assign-014-001",
+      "taskId": "mkt-014",
+      "stakeholderId": "mkt-stakeholder-002",
+      "role": "R",
+      "notes": "Campaign Manager responsible for conducting post-campaign review",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-014-002",
+      "taskId": "mkt-014",
+      "stakeholderId": "mkt-stakeholder-001",
+      "role": "A",
+      "notes": "Marketing Director accountable for lessons learned integration into future strategy",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-014-003",
+      "taskId": "mkt-014",
+      "stakeholderId": "mkt-stakeholder-008",
+      "role": "C",
+      "notes": "Marketing Analyst consulted for data-driven insights and recommendations",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "mkt-assign-014-004",
+      "taskId": "mkt-014",
+      "stakeholderId": "mkt-stakeholder-003",
+      "role": "C",
+      "notes": "Creative Director consulted for creative process improvements",
+      "confidence": 7,
+      "isRequired": true
+    }
+  ],
+  "metadata": {
+    "version": "1.8.0",
+    "author": "RACI Matrix Pro Marketing Team",
+    "industry": "Marketing & Advertising",
+    "organizationSize": "medium",
+    "methodology": "Integrated Marketing Communications (IMC)",
+    "compliance": ["GDPR", "CCPA", "CAN-SPAM", "FTC Guidelines"],
+    "bestPractices": [
+      "Data-driven decision making throughout campaign lifecycle",
+      "Multi-channel integration for consistent brand experience",
+      "Real-time performance monitoring and optimization",
+      "A/B testing for continuous improvement",
+      "Stakeholder communication at regular intervals",
+      "Compliance with advertising regulations and privacy laws",
+      "Brand consistency across all touchpoints",
+      "ROI measurement and attribution modeling"
+    ],
+    "prerequisites": [
+      "Campaign objectives clearly defined and approved",
+      "Target audience research completed",
+      "Budget allocation approved by finance",
+      "Brand guidelines and assets available",
+      "Legal compliance requirements understood",
+      "Analytics and tracking tools configured"
+    ],
+    "estimatedDuration": "3-6 months",
+    "teamSize": "8-15 people",
+    "lastReviewed": "2024-09-01T00:00:00.000Z",
+    "reviewedBy": "Chief Marketing Officer"
+  },
+  "usageCount": 0,
+  "rating": 4.6,
+  "reviewCount": 89,
+  "createdAt": "2024-02-01T10:00:00.000Z",
+  "updatedAt": "2024-09-01T15:00:00.000Z",
+  "createdBy": "system",
+  "organizationId": null
+}

@@ -1,0 +1,1017 @@
+{
+  "id": "0d9e8f7g-6h5g-7d8e-1f2g-4h5g6d7e8f9g",
+  "name": "Change Management Initiative",
+  "description": "Comprehensive RACI template for organizational change management covering change planning, communication, training, implementation, and sustainment phases.",
+  "category": "change-management",
+  "tags": ["change-management", "organizational-change", "transformation", "communication", "training", "adoption"],
+  "isPublic": true,
+  "isBuiltIn": true,
+  "complexity": "complex",
+  "status": "active",
+  "tasks": [
+    {
+      "id": "chg-001",
+      "name": "Change Impact Assessment",
+      "description": "Conduct comprehensive assessment of change impact on organization, processes, and stakeholders",
+      "category": "Assessment",
+      "priority": "critical",
+      "estimatedHours": 45,
+      "tags": ["impact-assessment", "analysis", "stakeholder-analysis"],
+      "order": 1,
+      "phase": "Planning",
+      "deliverables": ["Impact Assessment Report", "Stakeholder Analysis", "Risk Assessment"],
+      "acceptanceCriteria": ["Impact scope clearly defined", "All affected stakeholders identified", "Risks documented and rated"]
+    },
+    {
+      "id": "chg-002",
+      "name": "Change Readiness Assessment",
+      "description": "Evaluate organizational readiness for change including culture, capability, and capacity",
+      "category": "Assessment",
+      "priority": "critical",
+      "estimatedHours": 40,
+      "tags": ["readiness-assessment", "organizational-culture", "capability"],
+      "order": 2,
+      "phase": "Planning",
+      "deliverables": ["Readiness Assessment Report", "Capability Gap Analysis", "Cultural Assessment"],
+      "acceptanceCriteria": ["Readiness factors evaluated", "Capability gaps identified", "Cultural barriers assessed"]
+    },
+    {
+      "id": "chg-003",
+      "name": "Change Strategy Development",
+      "description": "Develop comprehensive change management strategy and approach",
+      "category": "Strategy",
+      "priority": "critical",
+      "estimatedHours": 50,
+      "tags": ["strategy", "approach", "methodology"],
+      "order": 3,
+      "dependencies": ["chg-001", "chg-002"],
+      "phase": "Strategy",
+      "deliverables": ["Change Strategy Document", "Change Approach", "Success Criteria"],
+      "acceptanceCriteria": ["Strategy aligned with impact assessment", "Approach tailored to organization", "Success metrics defined"]
+    },
+    {
+      "id": "chg-004",
+      "name": "Stakeholder Engagement Plan",
+      "description": "Develop targeted stakeholder engagement and influence strategies",
+      "category": "Engagement",
+      "priority": "high",
+      "estimatedHours": 35,
+      "tags": ["stakeholder-engagement", "influence", "coalition"],
+      "order": 4,
+      "dependencies": ["chg-001"],
+      "phase": "Strategy",
+      "deliverables": ["Stakeholder Engagement Plan", "Influence Network Map", "Coalition Strategy"],
+      "acceptanceCriteria": ["Engagement tactics defined per stakeholder", "Key influencers identified", "Coalition building plan ready"]
+    },
+    {
+      "id": "chg-005",
+      "name": "Communication Strategy & Plan",
+      "description": "Develop comprehensive communication strategy and detailed communication plan",
+      "category": "Communication",
+      "priority": "critical",
+      "estimatedHours": 55,
+      "tags": ["communication-strategy", "messaging", "channels"],
+      "order": 5,
+      "dependencies": ["chg-003", "chg-004"],
+      "phase": "Communication",
+      "deliverables": ["Communication Strategy", "Communication Plan", "Key Messages", "Channel Strategy"],
+      "acceptanceCriteria": ["Messages tailored to audiences", "Communication channels optimized", "Timeline coordinated with implementation"]
+    },
+    {
+      "id": "chg-006",
+      "name": "Training Needs Analysis",
+      "description": "Conduct training needs analysis and develop training strategy",
+      "category": "Training",
+      "priority": "high",
+      "estimatedHours": 40,
+      "tags": ["training-needs", "skills-gap", "competency"],
+      "order": 6,
+      "dependencies": ["chg-002"],
+      "phase": "Preparation",
+      "deliverables": ["Training Needs Analysis", "Skills Gap Assessment", "Training Strategy"],
+      "acceptanceCriteria": ["Training needs identified by role", "Skill gaps quantified", "Training approach defined"]
+    },
+    {
+      "id": "chg-007",
+      "name": "Training Program Development",
+      "description": "Develop comprehensive training programs and materials",
+      "category": "Training",
+      "priority": "high",
+      "estimatedHours": 70,
+      "tags": ["training-development", "curriculum", "materials"],
+      "order": 7,
+      "dependencies": ["chg-006"],
+      "phase": "Preparation",
+      "deliverables": ["Training Curriculum", "Training Materials", "Assessment Tools", "Trainer Guides"],
+      "acceptanceCriteria": ["Training content aligned with needs", "Materials quality-assured", "Assessment criteria defined"]
+    },
+    {
+      "id": "chg-008",
+      "name": "Change Champion Network",
+      "description": "Establish and train change champion network across the organization",
+      "category": "Champions",
+      "priority": "medium",
+      "estimatedHours": 45,
+      "tags": ["change-champions", "network", "peer-support"],
+      "order": 8,
+      "dependencies": ["chg-004"],
+      "phase": "Preparation",
+      "deliverables": ["Champion Network Structure", "Champion Training Program", "Support Materials"],
+      "acceptanceCriteria": ["Champions identified and recruited", "Training program delivered", "Support structure established"]
+    },
+    {
+      "id": "chg-009",
+      "name": "Pilot Implementation",
+      "description": "Execute pilot implementation with selected groups to test change approach",
+      "category": "Implementation",
+      "priority": "high",
+      "estimatedHours": 60,
+      "tags": ["pilot", "testing", "proof-of-concept"],
+      "order": 9,
+      "dependencies": ["chg-007"],
+      "phase": "Pilot",
+      "deliverables": ["Pilot Implementation Plan", "Pilot Results", "Lessons Learned"],
+      "acceptanceCriteria": ["Pilot successfully executed", "Results measured and analyzed", "Lessons captured for rollout"]
+    },
+    {
+      "id": "chg-010",
+      "name": "Change Implementation Planning",
+      "description": "Develop detailed implementation plan based on pilot learnings",
+      "category": "Planning",
+      "priority": "critical",
+      "estimatedHours": 40,
+      "tags": ["implementation-planning", "rollout", "timeline"],
+      "order": 10,
+      "dependencies": ["chg-009"],
+      "phase": "Planning",
+      "deliverables": ["Implementation Plan", "Rollout Schedule", "Resource Plan"],
+      "acceptanceCriteria": ["Implementation approach refined", "Rollout sequence optimized", "Resources allocated"]
+    },
+    {
+      "id": "chg-011",
+      "name": "Full-Scale Implementation",
+      "description": "Execute full-scale change implementation across the organization",
+      "category": "Implementation",
+      "priority": "critical",
+      "estimatedHours": 80,
+      "tags": ["implementation", "rollout", "deployment"],
+      "order": 11,
+      "dependencies": ["chg-010"],
+      "phase": "Implementation",
+      "deliverables": ["Rollout Execution", "Progress Reports", "Issue Resolutions"],
+      "acceptanceCriteria": ["Implementation executed per plan", "Progress tracked and reported", "Issues resolved promptly"]
+    },
+    {
+      "id": "chg-012",
+      "name": "Training Delivery",
+      "description": "Deliver training programs to all affected stakeholders",
+      "category": "Training",
+      "priority": "critical",
+      "estimatedHours": 90,
+      "tags": ["training-delivery", "skill-building", "competency-development"],
+      "order": 12,
+      "dependencies": ["chg-007", "chg-011"],
+      "phase": "Implementation",
+      "deliverables": ["Training Sessions", "Competency Assessments", "Certification Records"],
+      "acceptanceCriteria": ["Training delivered to all target audiences", "Competency levels achieved", "Knowledge transfer validated"]
+    },
+    {
+      "id": "chg-013",
+      "name": "Resistance Management",
+      "description": "Identify and address resistance to change through targeted interventions",
+      "category": "Resistance",
+      "priority": "high",
+      "estimatedHours": 35,
+      "tags": ["resistance-management", "interventions", "support"],
+      "order": 13,
+      "dependencies": ["chg-011"],
+      "phase": "Implementation",
+      "deliverables": ["Resistance Assessment", "Intervention Plans", "Support Programs"],
+      "acceptanceCriteria": ["Resistance sources identified", "Interventions implemented", "Support provided to struggling stakeholders"]
+    },
+    {
+      "id": "chg-014",
+      "name": "Progress Monitoring & Measurement",
+      "description": "Monitor change progress and measure adoption against success criteria",
+      "category": "Monitoring",
+      "priority": "high",
+      "estimatedHours": 50,
+      "tags": ["monitoring", "measurement", "metrics", "kpis"],
+      "order": 14,
+      "dependencies": ["chg-011"],
+      "phase": "Monitoring",
+      "deliverables": ["Progress Dashboard", "Adoption Metrics", "Performance Reports"],
+      "acceptanceCriteria": ["Progress tracking system operational", "Adoption rates measured", "Performance improvements documented"]
+    },
+    {
+      "id": "chg-015",
+      "name": "Reinforcement & Sustainment",
+      "description": "Implement reinforcement mechanisms to sustain change over time",
+      "category": "Sustainment",
+      "priority": "medium",
+      "estimatedHours": 40,
+      "tags": ["reinforcement", "sustainment", "embedding"],
+      "order": 15,
+      "dependencies": ["chg-014"],
+      "phase": "Sustainment",
+      "deliverables": ["Reinforcement Plan", "Sustainment Mechanisms", "Embedding Strategies"],
+      "acceptanceCriteria": ["Reinforcement mechanisms implemented", "Change embedded in processes", "Long-term sustainability assured"]
+    },
+    {
+      "id": "chg-016",
+      "name": "Change Evaluation & Closure",
+      "description": "Evaluate change success and formally close the change management initiative",
+      "category": "Evaluation",
+      "priority": "medium",
+      "estimatedHours": 35,
+      "tags": ["evaluation", "closure", "success-assessment"],
+      "order": 16,
+      "dependencies": ["chg-015"],
+      "phase": "Closure",
+      "deliverables": ["Change Evaluation Report", "Success Assessment", "Closure Documentation"],
+      "acceptanceCriteria": ["Success criteria assessed", "Benefits realized and documented", "Change initiative formally closed"]
+    }
+  ],
+  "stakeholders": [
+    {
+      "id": "chg-stakeholder-001",
+      "name": "Executive Sponsor",
+      "role": "Executive Sponsor",
+      "department": "Executive",
+      "description": "Senior executive providing leadership and authority for the change initiative",
+      "color": "#C0392B",
+      "skills": ["executive-leadership", "decision-making", "strategic-vision"],
+      "availability": 30,
+      "order": 1
+    },
+    {
+      "id": "chg-stakeholder-002",
+      "name": "Change Manager",
+      "role": "Change Manager",
+      "department": "Change Management Office",
+      "description": "Leads overall change management strategy and execution",
+      "color": "#E74C3C",
+      "skills": ["change-management", "project-management", "stakeholder-management"],
+      "availability": 100,
+      "order": 2
+    },
+    {
+      "id": "chg-stakeholder-003",
+      "name": "Project Manager",
+      "role": "Project Manager",
+      "department": "PMO",
+      "description": "Manages technical implementation and project coordination",
+      "color": "#3498DB",
+      "skills": ["project-management", "coordination", "planning"],
+      "availability": 100,
+      "order": 3
+    },
+    {
+      "id": "chg-stakeholder-004",
+      "name": "HR Director",
+      "role": "HR Director",
+      "department": "Human Resources",
+      "description": "Oversees people-related aspects of change including training and development",
+      "color": "#9B59B6",
+      "skills": ["hr-management", "training", "organizational-development"],
+      "availability": 60,
+      "order": 4
+    },
+    {
+      "id": "chg-stakeholder-005",
+      "name": "Communications Lead",
+      "role": "Communications Lead",
+      "department": "Communications",
+      "description": "Develops and executes change communication strategy",
+      "color": "#1ABC9C",
+      "skills": ["communications", "messaging", "stakeholder-engagement"],
+      "availability": 80,
+      "order": 5
+    },
+    {
+      "id": "chg-stakeholder-006",
+      "name": "Training Manager",
+      "role": "Training Manager",
+      "department": "Learning & Development",
+      "description": "Designs and delivers training programs for change enablement",
+      "color": "#F39C12",
+      "skills": ["training-design", "adult-learning", "curriculum-development"],
+      "availability": 90,
+      "order": 6
+    },
+    {
+      "id": "chg-stakeholder-007",
+      "name": "Business Unit Leaders",
+      "role": "Business Unit Leader",
+      "department": "Business Units",
+      "description": "Leads change adoption within their respective business units",
+      "color": "#E67E22",
+      "skills": ["business-leadership", "change-advocacy", "team-management"],
+      "availability": 50,
+      "order": 7
+    },
+    {
+      "id": "chg-stakeholder-008",
+      "name": "Change Champions",
+      "role": "Change Champion",
+      "department": "Various",
+      "description": "Peer influencers who support change adoption at grassroots level",
+      "color": "#95A5A6",
+      "skills": ["peer-influence", "change-advocacy", "support"],
+      "availability": 40,
+      "order": 8
+    },
+    {
+      "id": "chg-stakeholder-009",
+      "name": "IT Director",
+      "role": "IT Director",
+      "department": "Information Technology",
+      "description": "Manages technology aspects of change and system implementations",
+      "color": "#34495E",
+      "skills": ["it-management", "systems-integration", "technical-leadership"],
+      "availability": 60,
+      "order": 9
+    },
+    {
+      "id": "chg-stakeholder-010",
+      "name": "Operations Manager",
+      "role": "Operations Manager",
+      "department": "Operations",
+      "description": "Ensures operational continuity during change implementation",
+      "color": "#2ECC71",
+      "skills": ["operations-management", "process-optimization", "continuity-planning"],
+      "availability": 70,
+      "order": 10
+    },
+    {
+      "id": "chg-stakeholder-011",
+      "name": "Finance Manager",
+      "role": "Finance Manager",
+      "department": "Finance",
+      "description": "Manages change budget and tracks financial benefits",
+      "color": "#8E44AD",
+      "skills": ["financial-management", "budgeting", "benefits-tracking"],
+      "availability": 40,
+      "order": 11
+    },
+    {
+      "id": "chg-stakeholder-012",
+      "name": "Employee Representatives",
+      "role": "Employee Representative",
+      "department": "Various",
+      "description": "Represents employee interests and provides feedback on change impact",
+      "color": "#D35400",
+      "skills": ["employee-advocacy", "feedback", "representation"],
+      "availability": 30,
+      "order": 12
+    },
+    {
+      "id": "chg-stakeholder-013",
+      "name": "External Consultant",
+      "role": "Change Consultant",
+      "department": "External",
+      "description": "Provides specialized change management expertise and methodology",
+      "color": "#BDC3C7",
+      "skills": ["change-expertise", "methodology", "best-practices"],
+      "availability": 70,
+      "order": 13
+    },
+    {
+      "id": "chg-stakeholder-014",
+      "name": "Quality Assurance Lead",
+      "role": "QA Lead",
+      "department": "Quality",
+      "description": "Ensures quality standards are maintained throughout change process",
+      "color": "#16A085",
+      "skills": ["quality-assurance", "process-validation", "compliance"],
+      "availability": 50,
+      "order": 14
+    }
+  ],
+  "assignments": [
+    {
+      "id": "chg-assign-001-001",
+      "taskId": "chg-001",
+      "stakeholderId": "chg-stakeholder-013",
+      "role": "R",
+      "notes": "External Consultant responsible for conducting comprehensive impact assessment",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-001-002",
+      "taskId": "chg-001",
+      "stakeholderId": "chg-stakeholder-002",
+      "role": "A",
+      "notes": "Change Manager accountable for impact assessment quality and completeness",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-001-003",
+      "taskId": "chg-001",
+      "stakeholderId": "chg-stakeholder-007",
+      "role": "C",
+      "notes": "Business Unit Leaders consulted on impact assessment within their domains",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-001-004",
+      "taskId": "chg-001",
+      "stakeholderId": "chg-stakeholder-001",
+      "role": "I",
+      "notes": "Executive Sponsor informed about impact assessment findings",
+      "confidence": 8,
+      "isRequired": false
+    },
+    {
+      "id": "chg-assign-002-001",
+      "taskId": "chg-002",
+      "stakeholderId": "chg-stakeholder-004",
+      "role": "R",
+      "notes": "HR Director responsible for organizational readiness assessment",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-002-002",
+      "taskId": "chg-002",
+      "stakeholderId": "chg-stakeholder-002",
+      "role": "A",
+      "notes": "Change Manager accountable for readiness assessment strategy and outcomes",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-002-003",
+      "taskId": "chg-002",
+      "stakeholderId": "chg-stakeholder-013",
+      "role": "C",
+      "notes": "External Consultant consulted on readiness assessment methodology",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-002-004",
+      "taskId": "chg-002",
+      "stakeholderId": "chg-stakeholder-012",
+      "role": "C",
+      "notes": "Employee Representatives consulted on employee readiness and concerns",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-003-001",
+      "taskId": "chg-003",
+      "stakeholderId": "chg-stakeholder-002",
+      "role": "R",
+      "notes": "Change Manager responsible for developing change strategy",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-003-002",
+      "taskId": "chg-003",
+      "stakeholderId": "chg-stakeholder-001",
+      "role": "A",
+      "notes": "Executive Sponsor accountable for change strategy approval and support",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-003-003",
+      "taskId": "chg-003",
+      "stakeholderId": "chg-stakeholder-013",
+      "role": "C",
+      "notes": "External Consultant consulted on change methodology and best practices",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-003-004",
+      "taskId": "chg-003",
+      "stakeholderId": "chg-stakeholder-003",
+      "role": "C",
+      "notes": "Project Manager consulted on integration with technical implementation",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-004-001",
+      "taskId": "chg-004",
+      "stakeholderId": "chg-stakeholder-002",
+      "role": "R",
+      "notes": "Change Manager responsible for stakeholder engagement planning",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-004-002",
+      "taskId": "chg-004",
+      "stakeholderId": "chg-stakeholder-001",
+      "role": "A",
+      "notes": "Executive Sponsor accountable for stakeholder engagement strategy",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-004-003",
+      "taskId": "chg-004",
+      "stakeholderId": "chg-stakeholder-007",
+      "role": "C",
+      "notes": "Business Unit Leaders consulted on stakeholder identification and influence",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-004-004",
+      "taskId": "chg-004",
+      "stakeholderId": "chg-stakeholder-005",
+      "role": "C",
+      "notes": "Communications Lead consulted on engagement tactics and channels",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-005-001",
+      "taskId": "chg-005",
+      "stakeholderId": "chg-stakeholder-005",
+      "role": "R",
+      "notes": "Communications Lead responsible for communication strategy and plan",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-005-002",
+      "taskId": "chg-005",
+      "stakeholderId": "chg-stakeholder-002",
+      "role": "A",
+      "notes": "Change Manager accountable for communication alignment with change strategy",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-005-003",
+      "taskId": "chg-005",
+      "stakeholderId": "chg-stakeholder-001",
+      "role": "C",
+      "notes": "Executive Sponsor consulted on key messages and communication approach",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-005-004",
+      "taskId": "chg-005",
+      "stakeholderId": "chg-stakeholder-007",
+      "role": "C",
+      "notes": "Business Unit Leaders consulted on audience-specific messaging",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-006-001",
+      "taskId": "chg-006",
+      "stakeholderId": "chg-stakeholder-006",
+      "role": "R",
+      "notes": "Training Manager responsible for training needs analysis",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-006-002",
+      "taskId": "chg-006",
+      "stakeholderId": "chg-stakeholder-004",
+      "role": "A",
+      "notes": "HR Director accountable for training strategy and resource allocation",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-006-003",
+      "taskId": "chg-006",
+      "stakeholderId": "chg-stakeholder-007",
+      "role": "C",
+      "notes": "Business Unit Leaders consulted on specific training needs by function",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-006-004",
+      "taskId": "chg-006",
+      "stakeholderId": "chg-stakeholder-012",
+      "role": "C",
+      "notes": "Employee Representatives consulted on training preferences and barriers",
+      "confidence": 7,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-007-001",
+      "taskId": "chg-007",
+      "stakeholderId": "chg-stakeholder-006",
+      "role": "R",
+      "notes": "Training Manager responsible for training program development",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-007-002",
+      "taskId": "chg-007",
+      "stakeholderId": "chg-stakeholder-004",
+      "role": "A",
+      "notes": "HR Director accountable for training program quality and effectiveness",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-007-003",
+      "taskId": "chg-007",
+      "stakeholderId": "chg-stakeholder-014",
+      "role": "C",
+      "notes": "QA Lead consulted on training quality standards and assessment",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-007-004",
+      "taskId": "chg-007",
+      "stakeholderId": "chg-stakeholder-002",
+      "role": "I",
+      "notes": "Change Manager informed about training program development progress",
+      "confidence": 7,
+      "isRequired": false
+    },
+    {
+      "id": "chg-assign-008-001",
+      "taskId": "chg-008",
+      "stakeholderId": "chg-stakeholder-008",
+      "role": "R",
+      "notes": "Change Champions responsible for peer support and advocacy activities",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-008-002",
+      "taskId": "chg-008",
+      "stakeholderId": "chg-stakeholder-002",
+      "role": "A",
+      "notes": "Change Manager accountable for champion network effectiveness",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-008-003",
+      "taskId": "chg-008",
+      "stakeholderId": "chg-stakeholder-007",
+      "role": "C",
+      "notes": "Business Unit Leaders consulted on champion identification and support",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-009-001",
+      "taskId": "chg-009",
+      "stakeholderId": "chg-stakeholder-003",
+      "role": "R",
+      "notes": "Project Manager responsible for pilot implementation execution",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-009-002",
+      "taskId": "chg-009",
+      "stakeholderId": "chg-stakeholder-002",
+      "role": "A",
+      "notes": "Change Manager accountable for pilot success and learning capture",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-009-003",
+      "taskId": "chg-009",
+      "stakeholderId": "chg-stakeholder-007",
+      "role": "C",
+      "notes": "Business Unit Leaders consulted on pilot group selection and support",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-009-004",
+      "taskId": "chg-009",
+      "stakeholderId": "chg-stakeholder-014",
+      "role": "C",
+      "notes": "QA Lead consulted on pilot quality and success criteria",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-010-001",
+      "taskId": "chg-010",
+      "stakeholderId": "chg-stakeholder-002",
+      "role": "R",
+      "notes": "Change Manager responsible for implementation planning based on pilot",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-010-002",
+      "taskId": "chg-010",
+      "stakeholderId": "chg-stakeholder-001",
+      "role": "A",
+      "notes": "Executive Sponsor accountable for implementation plan approval",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-010-003",
+      "taskId": "chg-010",
+      "stakeholderId": "chg-stakeholder-003",
+      "role": "C",
+      "notes": "Project Manager consulted on implementation timeline and resources",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-010-004",
+      "taskId": "chg-010",
+      "stakeholderId": "chg-stakeholder-011",
+      "role": "C",
+      "notes": "Finance Manager consulted on budget and resource allocation",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-011-001",
+      "taskId": "chg-011",
+      "stakeholderId": "chg-stakeholder-003",
+      "role": "R",
+      "notes": "Project Manager responsible for full-scale implementation execution",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-011-002",
+      "taskId": "chg-011",
+      "stakeholderId": "chg-stakeholder-001",
+      "role": "A",
+      "notes": "Executive Sponsor accountable for implementation success",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-011-003",
+      "taskId": "chg-011",
+      "stakeholderId": "chg-stakeholder-007",
+      "role": "C",
+      "notes": "Business Unit Leaders consulted on implementation within their units",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-011-004",
+      "taskId": "chg-011",
+      "stakeholderId": "chg-stakeholder-002",
+      "role": "C",
+      "notes": "Change Manager consulted on change aspects of implementation",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-011-005",
+      "taskId": "chg-011",
+      "stakeholderId": "chg-stakeholder-010",
+      "role": "C",
+      "notes": "Operations Manager consulted on operational continuity",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-012-001",
+      "taskId": "chg-012",
+      "stakeholderId": "chg-stakeholder-006",
+      "role": "R",
+      "notes": "Training Manager responsible for training delivery execution",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-012-002",
+      "taskId": "chg-012",
+      "stakeholderId": "chg-stakeholder-004",
+      "role": "A",
+      "notes": "HR Director accountable for training effectiveness and completion",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-012-003",
+      "taskId": "chg-012",
+      "stakeholderId": "chg-stakeholder-007",
+      "role": "C",
+      "notes": "Business Unit Leaders consulted on training scheduling and participation",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-012-004",
+      "taskId": "chg-012",
+      "stakeholderId": "chg-stakeholder-008",
+      "role": "C",
+      "notes": "Change Champions consulted to support training adoption",
+      "confidence": 7,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-013-001",
+      "taskId": "chg-013",
+      "stakeholderId": "chg-stakeholder-002",
+      "role": "R",
+      "notes": "Change Manager responsible for resistance identification and management",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-013-002",
+      "taskId": "chg-013",
+      "stakeholderId": "chg-stakeholder-004",
+      "role": "A",
+      "notes": "HR Director accountable for employee support and intervention programs",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-013-003",
+      "taskId": "chg-013",
+      "stakeholderId": "chg-stakeholder-007",
+      "role": "C",
+      "notes": "Business Unit Leaders consulted on resistance patterns in their units",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-013-004",
+      "taskId": "chg-013",
+      "stakeholderId": "chg-stakeholder-008",
+      "role": "C",
+      "notes": "Change Champions consulted to provide peer support for resistant employees",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-014-001",
+      "taskId": "chg-014",
+      "stakeholderId": "chg-stakeholder-002",
+      "role": "R",
+      "notes": "Change Manager responsible for progress monitoring and measurement",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-014-002",
+      "taskId": "chg-014",
+      "stakeholderId": "chg-stakeholder-001",
+      "role": "A",
+      "notes": "Executive Sponsor accountable for progress oversight and decision-making",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-014-003",
+      "taskId": "chg-014",
+      "stakeholderId": "chg-stakeholder-007",
+      "role": "C",
+      "notes": "Business Unit Leaders consulted on progress within their domains",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-014-004",
+      "taskId": "chg-014",
+      "stakeholderId": "chg-stakeholder-011",
+      "role": "C",
+      "notes": "Finance Manager consulted on financial benefits tracking",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-015-001",
+      "taskId": "chg-015",
+      "stakeholderId": "chg-stakeholder-002",
+      "role": "R",
+      "notes": "Change Manager responsible for reinforcement and sustainment strategy",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-015-002",
+      "taskId": "chg-015",
+      "stakeholderId": "chg-stakeholder-007",
+      "role": "A",
+      "notes": "Business Unit Leaders accountable for embedding change in their operations",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-015-003",
+      "taskId": "chg-015",
+      "stakeholderId": "chg-stakeholder-010",
+      "role": "C",
+      "notes": "Operations Manager consulted on process embedding and sustainment",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-015-004",
+      "taskId": "chg-015",
+      "stakeholderId": "chg-stakeholder-004",
+      "role": "C",
+      "notes": "HR Director consulted on performance management and reinforcement",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-016-001",
+      "taskId": "chg-016",
+      "stakeholderId": "chg-stakeholder-002",
+      "role": "R",
+      "notes": "Change Manager responsible for change evaluation and closure",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-016-002",
+      "taskId": "chg-016",
+      "stakeholderId": "chg-stakeholder-001",
+      "role": "A",
+      "notes": "Executive Sponsor accountable for change success assessment and closure decision",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-016-003",
+      "taskId": "chg-016",
+      "stakeholderId": "chg-stakeholder-011",
+      "role": "C",
+      "notes": "Finance Manager consulted on benefits realization and ROI assessment",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-016-004",
+      "taskId": "chg-016",
+      "stakeholderId": "chg-stakeholder-007",
+      "role": "C",
+      "notes": "Business Unit Leaders consulted on change impact and success within their units",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "chg-assign-016-005",
+      "taskId": "chg-016",
+      "stakeholderId": "chg-stakeholder-013",
+      "role": "I",
+      "notes": "External Consultant informed about change outcomes for methodology refinement",
+      "confidence": 7,
+      "isRequired": false
+    }
+  ],
+  "metadata": {
+    "version": "1.9.0",
+    "author": "RACI Matrix Pro Change Management Team",
+    "industry": "Change Management & Organizational Development",
+    "organizationSize": "large",
+    "methodology": "ADKAR and Kotter 8-Step Process",
+    "compliance": ["ISO 9001", "COBIT", "ITIL", "Change Management Standards"],
+    "bestPractices": [
+      "ADKAR model for individual change management",
+      "Kotter 8-step process for organizational transformation",
+      "Stakeholder impact and influence analysis",
+      "Multi-channel communication strategy",
+      "Pilot testing before full-scale implementation",
+      "Change champion network for peer support",
+      "Resistance identification and targeted interventions",
+      "Continuous monitoring and course correction",
+      "Reinforcement mechanisms for sustainability",
+      "Benefits realization tracking and measurement"
+    ],
+    "prerequisites": [
+      "Executive sponsorship and commitment secured",
+      "Change scope and objectives clearly defined",
+      "Stakeholder analysis and engagement plan ready",
+      "Budget and resources allocated for change management",
+      "Baseline metrics established for success measurement",
+      "Change management team assembled and trained"
+    ],
+    "estimatedDuration": "6-18 months",
+    "teamSize": "10-25 people",
+    "lastReviewed": "2024-08-20T00:00:00.000Z",
+    "reviewedBy": "Chief Change Officer"
+  },
+  "usageCount": 0,
+  "rating": 4.9,
+  "reviewCount": 203,
+  "createdAt": "2024-04-01T08:30:00.000Z",
+  "updatedAt": "2024-08-20T12:15:00.000Z",
+  "createdBy": "system",
+  "organizationId": null
+}

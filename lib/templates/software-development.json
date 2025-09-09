@@ -1,0 +1,1037 @@
+{
+  "id": "7a6b5c4d-3e2f-4a5b-8c9d-1e2f3a4b5c6d",
+  "name": "Software Development Project",
+  "description": "Comprehensive RACI template for software development projects including planning, development, testing, and deployment phases with modern agile practices.",
+  "category": "software-development",
+  "tags": ["software", "agile", "development", "scrum", "devops", "testing", "deployment"],
+  "isPublic": true,
+  "isBuiltIn": true,
+  "complexity": "complex",
+  "status": "active",
+  "tasks": [
+    {
+      "id": "task-001",
+      "name": "Project Initiation & Planning",
+      "description": "Define project scope, objectives, and initial requirements",
+      "category": "Planning",
+      "priority": "critical",
+      "estimatedHours": 40,
+      "tags": ["planning", "requirements"],
+      "order": 1,
+      "phase": "Initiation",
+      "deliverables": ["Project Charter", "Initial Requirements", "Stakeholder Map"],
+      "acceptanceCriteria": ["Project scope clearly defined", "Success criteria established", "Key stakeholders identified"]
+    },
+    {
+      "id": "task-002",
+      "name": "Technical Architecture Design",
+      "description": "Design system architecture, technology stack, and technical specifications",
+      "category": "Architecture",
+      "priority": "critical",
+      "estimatedHours": 60,
+      "tags": ["architecture", "design", "technical"],
+      "order": 2,
+      "dependencies": ["task-001"],
+      "phase": "Planning",
+      "deliverables": ["System Architecture Document", "Technology Stack Decision", "Technical Specifications"],
+      "acceptanceCriteria": ["Architecture aligns with requirements", "Technology choices justified", "Scalability considerations addressed"]
+    },
+    {
+      "id": "task-003",
+      "name": "UI/UX Design & Prototyping",
+      "description": "Create user interface designs, wireframes, and interactive prototypes",
+      "category": "Design",
+      "priority": "high",
+      "estimatedHours": 80,
+      "tags": ["ui", "ux", "design", "prototyping"],
+      "order": 3,
+      "dependencies": ["task-001"],
+      "phase": "Design",
+      "deliverables": ["Wireframes", "UI Mockups", "Interactive Prototype", "Design System"],
+      "acceptanceCriteria": ["User flows validated", "Design system consistent", "Accessibility requirements met"]
+    },
+    {
+      "id": "task-004",
+      "name": "Development Environment Setup",
+      "description": "Set up development, staging, and production environments",
+      "category": "Infrastructure",
+      "priority": "high",
+      "estimatedHours": 30,
+      "tags": ["devops", "infrastructure", "environment"],
+      "order": 4,
+      "dependencies": ["task-002"],
+      "phase": "Development",
+      "deliverables": ["Development Environment", "CI/CD Pipeline", "Environment Documentation"],
+      "acceptanceCriteria": ["All environments functional", "Automated deployment working", "Security configurations applied"]
+    },
+    {
+      "id": "task-005",
+      "name": "Backend API Development",
+      "description": "Develop server-side APIs, database schema, and business logic",
+      "category": "Development",
+      "priority": "critical",
+      "estimatedHours": 120,
+      "tags": ["backend", "api", "database", "server"],
+      "order": 5,
+      "dependencies": ["task-002", "task-004"],
+      "phase": "Development",
+      "deliverables": ["REST/GraphQL APIs", "Database Schema", "Business Logic Implementation"],
+      "acceptanceCriteria": ["APIs meet specification", "Data validation implemented", "Error handling comprehensive"]
+    },
+    {
+      "id": "task-006",
+      "name": "Frontend Application Development",
+      "description": "Develop user interface components, pages, and client-side functionality",
+      "category": "Development",
+      "priority": "critical",
+      "estimatedHours": 100,
+      "tags": ["frontend", "ui", "components", "client"],
+      "order": 6,
+      "dependencies": ["task-003", "task-005"],
+      "phase": "Development",
+      "deliverables": ["Frontend Application", "Component Library", "Client-side Logic"],
+      "acceptanceCriteria": ["UI matches design specifications", "Responsive design implemented", "Cross-browser compatibility verified"]
+    },
+    {
+      "id": "task-007",
+      "name": "Unit & Integration Testing",
+      "description": "Write and execute unit tests, integration tests, and automated test suites",
+      "category": "Testing",
+      "priority": "high",
+      "estimatedHours": 60,
+      "tags": ["testing", "unit-tests", "integration", "automation"],
+      "order": 7,
+      "dependencies": ["task-005", "task-006"],
+      "phase": "Testing",
+      "deliverables": ["Unit Test Suite", "Integration Tests", "Test Coverage Report"],
+      "acceptanceCriteria": ["Code coverage > 80%", "All critical paths tested", "Automated tests pass"]
+    },
+    {
+      "id": "task-008",
+      "name": "User Acceptance Testing",
+      "description": "Conduct user acceptance testing with stakeholders and end users",
+      "category": "Testing",
+      "priority": "high",
+      "estimatedHours": 40,
+      "tags": ["uat", "user-testing", "validation"],
+      "order": 8,
+      "dependencies": ["task-007"],
+      "phase": "Testing",
+      "deliverables": ["UAT Test Cases", "User Feedback Report", "Acceptance Criteria Validation"],
+      "acceptanceCriteria": ["User requirements satisfied", "Usability issues addressed", "Stakeholder sign-off obtained"]
+    },
+    {
+      "id": "task-009",
+      "name": "Security Testing & Review",
+      "description": "Perform security assessments, vulnerability testing, and code review",
+      "category": "Security",
+      "priority": "critical",
+      "estimatedHours": 35,
+      "tags": ["security", "vulnerability", "penetration-testing"],
+      "order": 9,
+      "dependencies": ["task-007"],
+      "phase": "Testing",
+      "deliverables": ["Security Assessment Report", "Penetration Test Results", "Security Fix Implementation"],
+      "acceptanceCriteria": ["No critical vulnerabilities", "Security best practices followed", "Compliance requirements met"]
+    },
+    {
+      "id": "task-010",
+      "name": "Performance Testing & Optimization",
+      "description": "Conduct performance testing, identify bottlenecks, and optimize system performance",
+      "category": "Performance",
+      "priority": "medium",
+      "estimatedHours": 45,
+      "tags": ["performance", "optimization", "load-testing"],
+      "order": 10,
+      "dependencies": ["task-007"],
+      "phase": "Testing",
+      "deliverables": ["Performance Test Results", "Load Testing Report", "Optimization Implementation"],
+      "acceptanceCriteria": ["Performance targets met", "System handles expected load", "Response times acceptable"]
+    },
+    {
+      "id": "task-011",
+      "name": "Documentation & Knowledge Transfer",
+      "description": "Create technical documentation, user guides, and conduct knowledge transfer sessions",
+      "category": "Documentation",
+      "priority": "medium",
+      "estimatedHours": 50,
+      "tags": ["documentation", "knowledge-transfer", "training"],
+      "order": 11,
+      "dependencies": ["task-008"],
+      "phase": "Deployment",
+      "deliverables": ["Technical Documentation", "User Manual", "API Documentation", "Training Materials"],
+      "acceptanceCriteria": ["Documentation complete and accurate", "Knowledge transfer sessions completed", "Support team trained"]
+    },
+    {
+      "id": "task-012",
+      "name": "Production Deployment",
+      "description": "Deploy application to production environment and configure monitoring",
+      "category": "Deployment",
+      "priority": "critical",
+      "estimatedHours": 25,
+      "tags": ["deployment", "production", "monitoring"],
+      "order": 12,
+      "dependencies": ["task-009", "task-010"],
+      "phase": "Deployment",
+      "deliverables": ["Production Deployment", "Monitoring Setup", "Rollback Procedures"],
+      "acceptanceCriteria": ["Application deployed successfully", "Monitoring alerts configured", "Rollback plan tested"]
+    },
+    {
+      "id": "task-013",
+      "name": "Post-Launch Support & Monitoring",
+      "description": "Monitor system performance, handle support requests, and address issues",
+      "category": "Support",
+      "priority": "medium",
+      "estimatedHours": 40,
+      "tags": ["support", "monitoring", "maintenance"],
+      "order": 13,
+      "dependencies": ["task-012"],
+      "phase": "Support",
+      "deliverables": ["Support Procedures", "Issue Tracking System", "Performance Reports"],
+      "acceptanceCriteria": ["Support processes established", "Issues resolved promptly", "System stability maintained"]
+    },
+    {
+      "id": "task-014",
+      "name": "Project Retrospective & Lessons Learned",
+      "description": "Conduct project retrospective and document lessons learned",
+      "category": "Management",
+      "priority": "low",
+      "estimatedHours": 15,
+      "tags": ["retrospective", "lessons-learned", "process-improvement"],
+      "order": 14,
+      "dependencies": ["task-013"],
+      "phase": "Closure",
+      "deliverables": ["Retrospective Report", "Lessons Learned Document", "Process Improvement Recommendations"],
+      "acceptanceCriteria": ["Team feedback collected", "Improvements identified", "Knowledge documented for future projects"]
+    }
+  ],
+  "stakeholders": [
+    {
+      "id": "stakeholder-001",
+      "name": "Project Manager",
+      "role": "Project Manager",
+      "department": "PMO",
+      "description": "Responsible for overall project coordination, timeline management, and stakeholder communication",
+      "color": "#FF6B6B",
+      "skills": ["project-management", "agile", "coordination"],
+      "availability": 100,
+      "order": 1
+    },
+    {
+      "id": "stakeholder-002",
+      "name": "Product Owner",
+      "role": "Product Owner",
+      "department": "Product",
+      "description": "Defines requirements, prioritizes features, and ensures product vision alignment",
+      "color": "#4ECDC4",
+      "skills": ["product-management", "requirements", "stakeholder-management"],
+      "availability": 80,
+      "order": 2
+    },
+    {
+      "id": "stakeholder-003",
+      "name": "Solution Architect",
+      "role": "Solution Architect",
+      "department": "Engineering",
+      "description": "Designs technical architecture and ensures technical standards compliance",
+      "color": "#45B7D1",
+      "skills": ["architecture", "technical-design", "standards"],
+      "availability": 60,
+      "order": 3
+    },
+    {
+      "id": "stakeholder-004",
+      "name": "Lead Frontend Developer",
+      "role": "Lead Developer",
+      "department": "Engineering",
+      "description": "Leads frontend development team and ensures UI/UX implementation quality",
+      "color": "#96CEB4",
+      "skills": ["frontend", "react", "typescript", "leadership"],
+      "availability": 100,
+      "order": 4
+    },
+    {
+      "id": "stakeholder-005",
+      "name": "Lead Backend Developer",
+      "role": "Lead Developer",
+      "department": "Engineering",
+      "description": "Leads backend development team and ensures API and database design quality",
+      "color": "#FFEAA7",
+      "skills": ["backend", "apis", "databases", "microservices"],
+      "availability": 100,
+      "order": 5
+    },
+    {
+      "id": "stakeholder-006",
+      "name": "UI/UX Designer",
+      "role": "Designer",
+      "department": "Design",
+      "description": "Creates user interface designs and ensures optimal user experience",
+      "color": "#DDA0DD",
+      "skills": ["ui-design", "ux-design", "prototyping", "user-research"],
+      "availability": 80,
+      "order": 6
+    },
+    {
+      "id": "stakeholder-007",
+      "name": "QA Engineer",
+      "role": "QA Engineer",
+      "department": "Quality Assurance",
+      "description": "Develops and executes testing strategies and ensures software quality",
+      "color": "#F39C12",
+      "skills": ["testing", "automation", "quality-assurance", "bug-tracking"],
+      "availability": 100,
+      "order": 7
+    },
+    {
+      "id": "stakeholder-008",
+      "name": "DevOps Engineer",
+      "role": "DevOps Engineer",
+      "department": "Infrastructure",
+      "description": "Manages infrastructure, deployment pipelines, and system operations",
+      "color": "#E74C3C",
+      "skills": ["devops", "ci-cd", "cloud", "monitoring"],
+      "availability": 70,
+      "order": 8
+    },
+    {
+      "id": "stakeholder-009",
+      "name": "Security Specialist",
+      "role": "Security Specialist",
+      "department": "Security",
+      "description": "Ensures security requirements are met and conducts security assessments",
+      "color": "#2C3E50",
+      "skills": ["security", "penetration-testing", "compliance", "risk-assessment"],
+      "availability": 40,
+      "order": 9
+    },
+    {
+      "id": "stakeholder-010",
+      "name": "Business Analyst",
+      "role": "Business Analyst",
+      "department": "Business",
+      "description": "Analyzes business requirements and ensures solution meets business needs",
+      "color": "#8E44AD",
+      "skills": ["business-analysis", "requirements", "process-mapping", "stakeholder-management"],
+      "availability": 60,
+      "order": 10
+    },
+    {
+      "id": "stakeholder-011",
+      "name": "End Users Representative",
+      "role": "End User",
+      "department": "Business",
+      "description": "Represents end user community and provides feedback on usability",
+      "color": "#16A085",
+      "skills": ["user-feedback", "business-knowledge", "acceptance-testing"],
+      "availability": 30,
+      "order": 11
+    },
+    {
+      "id": "stakeholder-012",
+      "name": "Technical Writer",
+      "role": "Technical Writer",
+      "department": "Documentation",
+      "description": "Creates technical documentation and user guides",
+      "color": "#D35400",
+      "skills": ["technical-writing", "documentation", "user-guides"],
+      "availability": 50,
+      "order": 12
+    }
+  ],
+  "assignments": [
+    {
+      "id": "assign-001-001",
+      "taskId": "task-001",
+      "stakeholderId": "stakeholder-002",
+      "role": "R",
+      "notes": "Product Owner drives project initiation and requirements definition",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "assign-001-002",
+      "taskId": "task-001",
+      "stakeholderId": "stakeholder-001",
+      "role": "A",
+      "notes": "Project Manager accountable for overall project initiation process",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "assign-001-003",
+      "taskId": "task-001",
+      "stakeholderId": "stakeholder-010",
+      "role": "C",
+      "notes": "Business Analyst consulted for requirements gathering and analysis",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "assign-001-004",
+      "taskId": "task-001",
+      "stakeholderId": "stakeholder-003",
+      "role": "C",
+      "notes": "Solution Architect consulted on technical feasibility",
+      "confidence": 7,
+      "isRequired": true
+    },
+    {
+      "id": "assign-001-005",
+      "taskId": "task-001",
+      "stakeholderId": "stakeholder-011",
+      "role": "I",
+      "notes": "End Users informed about project scope and objectives",
+      "confidence": 6,
+      "isRequired": false
+    },
+    {
+      "id": "assign-002-001",
+      "taskId": "task-002",
+      "stakeholderId": "stakeholder-003",
+      "role": "R",
+      "notes": "Solution Architect responsible for technical architecture design",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "assign-002-002",
+      "taskId": "task-002",
+      "stakeholderId": "stakeholder-001",
+      "role": "A",
+      "notes": "Project Manager accountable for architecture approval and timeline",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "assign-002-003",
+      "taskId": "task-002",
+      "stakeholderId": "stakeholder-004",
+      "role": "C",
+      "notes": "Lead Frontend Developer consulted on frontend architecture decisions",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "assign-002-004",
+      "taskId": "task-002",
+      "stakeholderId": "stakeholder-005",
+      "role": "C",
+      "notes": "Lead Backend Developer consulted on backend architecture decisions",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "assign-002-005",
+      "taskId": "task-002",
+      "stakeholderId": "stakeholder-008",
+      "role": "C",
+      "notes": "DevOps Engineer consulted on infrastructure and deployment architecture",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "assign-002-006",
+      "taskId": "task-002",
+      "stakeholderId": "stakeholder-009",
+      "role": "C",
+      "notes": "Security Specialist consulted on security architecture requirements",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "assign-002-007",
+      "taskId": "task-002",
+      "stakeholderId": "stakeholder-002",
+      "role": "I",
+      "notes": "Product Owner informed about technical architecture decisions",
+      "confidence": 7,
+      "isRequired": false
+    },
+    {
+      "id": "assign-003-001",
+      "taskId": "task-003",
+      "stakeholderId": "stakeholder-006",
+      "role": "R",
+      "notes": "UI/UX Designer responsible for design and prototyping",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "assign-003-002",
+      "taskId": "task-003",
+      "stakeholderId": "stakeholder-002",
+      "role": "A",
+      "notes": "Product Owner accountable for design approval and user experience",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "assign-003-003",
+      "taskId": "task-003",
+      "stakeholderId": "stakeholder-011",
+      "role": "C",
+      "notes": "End Users consulted for feedback on design and usability",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "assign-003-004",
+      "taskId": "task-003",
+      "stakeholderId": "stakeholder-004",
+      "role": "C",
+      "notes": "Lead Frontend Developer consulted on design feasibility",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "assign-003-005",
+      "taskId": "task-003",
+      "stakeholderId": "stakeholder-001",
+      "role": "I",
+      "notes": "Project Manager informed about design progress and timeline impact",
+      "confidence": 7,
+      "isRequired": false
+    },
+    {
+      "id": "assign-004-001",
+      "taskId": "task-004",
+      "stakeholderId": "stakeholder-008",
+      "role": "R",
+      "notes": "DevOps Engineer responsible for environment setup and configuration",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "assign-004-002",
+      "taskId": "task-004",
+      "stakeholderId": "stakeholder-003",
+      "role": "A",
+      "notes": "Solution Architect accountable for environment architecture alignment",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "assign-004-003",
+      "taskId": "task-004",
+      "stakeholderId": "stakeholder-009",
+      "role": "C",
+      "notes": "Security Specialist consulted on environment security configuration",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "assign-004-004",
+      "taskId": "task-004",
+      "stakeholderId": "stakeholder-004",
+      "role": "I",
+      "notes": "Lead Frontend Developer informed about development environment readiness",
+      "confidence": 7,
+      "isRequired": false
+    },
+    {
+      "id": "assign-004-005",
+      "taskId": "task-004",
+      "stakeholderId": "stakeholder-005",
+      "role": "I",
+      "notes": "Lead Backend Developer informed about development environment readiness",
+      "confidence": 7,
+      "isRequired": false
+    },
+    {
+      "id": "assign-005-001",
+      "taskId": "task-005",
+      "stakeholderId": "stakeholder-005",
+      "role": "R",
+      "notes": "Lead Backend Developer responsible for API and backend development",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "assign-005-002",
+      "taskId": "task-005",
+      "stakeholderId": "stakeholder-003",
+      "role": "A",
+      "notes": "Solution Architect accountable for backend architecture compliance",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "assign-005-003",
+      "taskId": "task-005",
+      "stakeholderId": "stakeholder-002",
+      "role": "C",
+      "notes": "Product Owner consulted on API requirements and business logic",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "assign-005-004",
+      "taskId": "task-005",
+      "stakeholderId": "stakeholder-007",
+      "role": "C",
+      "notes": "QA Engineer consulted on testability and quality requirements",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "assign-005-005",
+      "taskId": "task-005",
+      "stakeholderId": "stakeholder-004",
+      "role": "I",
+      "notes": "Lead Frontend Developer informed about API specifications and progress",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "assign-006-001",
+      "taskId": "task-006",
+      "stakeholderId": "stakeholder-004",
+      "role": "R",
+      "notes": "Lead Frontend Developer responsible for frontend application development",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "assign-006-002",
+      "taskId": "task-006",
+      "stakeholderId": "stakeholder-002",
+      "role": "A",
+      "notes": "Product Owner accountable for frontend features and user experience",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "assign-006-003",
+      "taskId": "task-006",
+      "stakeholderId": "stakeholder-006",
+      "role": "C",
+      "notes": "UI/UX Designer consulted on design implementation and consistency",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "assign-006-004",
+      "taskId": "task-006",
+      "stakeholderId": "stakeholder-007",
+      "role": "C",
+      "notes": "QA Engineer consulted on testability and quality requirements",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "assign-006-005",
+      "taskId": "task-006",
+      "stakeholderId": "stakeholder-005",
+      "role": "I",
+      "notes": "Lead Backend Developer informed about frontend-backend integration requirements",
+      "confidence": 7,
+      "isRequired": true
+    },
+    {
+      "id": "assign-007-001",
+      "taskId": "task-007",
+      "stakeholderId": "stakeholder-007",
+      "role": "R",
+      "notes": "QA Engineer responsible for test development and execution",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "assign-007-002",
+      "taskId": "task-007",
+      "stakeholderId": "stakeholder-001",
+      "role": "A",
+      "notes": "Project Manager accountable for testing timeline and quality gates",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "assign-007-003",
+      "taskId": "task-007",
+      "stakeholderId": "stakeholder-004",
+      "role": "C",
+      "notes": "Lead Frontend Developer consulted on frontend testing approach",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "assign-007-004",
+      "taskId": "task-007",
+      "stakeholderId": "stakeholder-005",
+      "role": "C",
+      "notes": "Lead Backend Developer consulted on backend testing approach",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "assign-007-005",
+      "taskId": "task-007",
+      "stakeholderId": "stakeholder-002",
+      "role": "I",
+      "notes": "Product Owner informed about testing progress and coverage",
+      "confidence": 7,
+      "isRequired": false
+    },
+    {
+      "id": "assign-008-001",
+      "taskId": "task-008",
+      "stakeholderId": "stakeholder-011",
+      "role": "R",
+      "notes": "End Users responsible for conducting user acceptance testing",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "assign-008-002",
+      "taskId": "task-008",
+      "stakeholderId": "stakeholder-002",
+      "role": "A",
+      "notes": "Product Owner accountable for UAT coordination and acceptance",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "assign-008-003",
+      "taskId": "task-008",
+      "stakeholderId": "stakeholder-007",
+      "role": "C",
+      "notes": "QA Engineer consulted on UAT test case development and execution",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "assign-008-004",
+      "taskId": "task-008",
+      "stakeholderId": "stakeholder-010",
+      "role": "C",
+      "notes": "Business Analyst consulted on business requirements validation",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "assign-008-005",
+      "taskId": "task-008",
+      "stakeholderId": "stakeholder-001",
+      "role": "I",
+      "notes": "Project Manager informed about UAT progress and issues",
+      "confidence": 7,
+      "isRequired": false
+    },
+    {
+      "id": "assign-009-001",
+      "taskId": "task-009",
+      "stakeholderId": "stakeholder-009",
+      "role": "R",
+      "notes": "Security Specialist responsible for security testing and assessment",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "assign-009-002",
+      "taskId": "task-009",
+      "stakeholderId": "stakeholder-003",
+      "role": "A",
+      "notes": "Solution Architect accountable for security architecture compliance",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "assign-009-003",
+      "taskId": "task-009",
+      "stakeholderId": "stakeholder-004",
+      "role": "C",
+      "notes": "Lead Frontend Developer consulted on frontend security implementations",
+      "confidence": 7,
+      "isRequired": true
+    },
+    {
+      "id": "assign-009-004",
+      "taskId": "task-009",
+      "stakeholderId": "stakeholder-005",
+      "role": "C",
+      "notes": "Lead Backend Developer consulted on backend security implementations",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "assign-009-005",
+      "taskId": "task-009",
+      "stakeholderId": "stakeholder-001",
+      "role": "I",
+      "notes": "Project Manager informed about security testing results and timeline impact",
+      "confidence": 7,
+      "isRequired": false
+    },
+    {
+      "id": "assign-010-001",
+      "taskId": "task-010",
+      "stakeholderId": "stakeholder-007",
+      "role": "R",
+      "notes": "QA Engineer responsible for performance testing execution",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "assign-010-002",
+      "taskId": "task-010",
+      "stakeholderId": "stakeholder-003",
+      "role": "A",
+      "notes": "Solution Architect accountable for performance requirements and optimization",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "assign-010-003",
+      "taskId": "task-010",
+      "stakeholderId": "stakeholder-008",
+      "role": "C",
+      "notes": "DevOps Engineer consulted on infrastructure performance optimization",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "assign-010-004",
+      "taskId": "task-010",
+      "stakeholderId": "stakeholder-004",
+      "role": "C",
+      "notes": "Lead Frontend Developer consulted on frontend performance optimization",
+      "confidence": 7,
+      "isRequired": true
+    },
+    {
+      "id": "assign-010-005",
+      "taskId": "task-010",
+      "stakeholderId": "stakeholder-005",
+      "role": "C",
+      "notes": "Lead Backend Developer consulted on backend performance optimization",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "assign-011-001",
+      "taskId": "task-011",
+      "stakeholderId": "stakeholder-012",
+      "role": "R",
+      "notes": "Technical Writer responsible for creating documentation and user guides",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "assign-011-002",
+      "taskId": "task-011",
+      "stakeholderId": "stakeholder-001",
+      "role": "A",
+      "notes": "Project Manager accountable for documentation completeness and quality",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "assign-011-003",
+      "taskId": "task-011",
+      "stakeholderId": "stakeholder-003",
+      "role": "C",
+      "notes": "Solution Architect consulted on technical documentation accuracy",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "assign-011-004",
+      "taskId": "task-011",
+      "stakeholderId": "stakeholder-004",
+      "role": "C",
+      "notes": "Lead Frontend Developer consulted on frontend documentation",
+      "confidence": 7,
+      "isRequired": true
+    },
+    {
+      "id": "assign-011-005",
+      "taskId": "task-011",
+      "stakeholderId": "stakeholder-005",
+      "role": "C",
+      "notes": "Lead Backend Developer consulted on API and backend documentation",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "assign-012-001",
+      "taskId": "task-012",
+      "stakeholderId": "stakeholder-008",
+      "role": "R",
+      "notes": "DevOps Engineer responsible for production deployment execution",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "assign-012-002",
+      "taskId": "task-012",
+      "stakeholderId": "stakeholder-001",
+      "role": "A",
+      "notes": "Project Manager accountable for deployment coordination and go-live decision",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "assign-012-003",
+      "taskId": "task-012",
+      "stakeholderId": "stakeholder-003",
+      "role": "C",
+      "notes": "Solution Architect consulted on deployment architecture and procedures",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "assign-012-004",
+      "taskId": "task-012",
+      "stakeholderId": "stakeholder-009",
+      "role": "C",
+      "notes": "Security Specialist consulted on production security configuration",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "assign-012-005",
+      "taskId": "task-012",
+      "stakeholderId": "stakeholder-002",
+      "role": "I",
+      "notes": "Product Owner informed about deployment status and go-live readiness",
+      "confidence": 8,
+      "isRequired": false
+    },
+    {
+      "id": "assign-013-001",
+      "taskId": "task-013",
+      "stakeholderId": "stakeholder-008",
+      "role": "R",
+      "notes": "DevOps Engineer responsible for system monitoring and operational support",
+      "confidence": 9,
+      "isRequired": true
+    },
+    {
+      "id": "assign-013-002",
+      "taskId": "task-013",
+      "stakeholderId": "stakeholder-002",
+      "role": "A",
+      "notes": "Product Owner accountable for post-launch support prioritization and user satisfaction",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "assign-013-003",
+      "taskId": "task-013",
+      "stakeholderId": "stakeholder-007",
+      "role": "C",
+      "notes": "QA Engineer consulted on issue investigation and quality assessment",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "assign-013-004",
+      "taskId": "task-013",
+      "stakeholderId": "stakeholder-004",
+      "role": "C",
+      "notes": "Lead Frontend Developer consulted on frontend issues and enhancements",
+      "confidence": 7,
+      "isRequired": true
+    },
+    {
+      "id": "assign-013-005",
+      "taskId": "task-013",
+      "stakeholderId": "stakeholder-005",
+      "role": "C",
+      "notes": "Lead Backend Developer consulted on backend issues and performance",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "assign-014-001",
+      "taskId": "task-014",
+      "stakeholderId": "stakeholder-001",
+      "role": "R",
+      "notes": "Project Manager responsible for conducting retrospective and documenting lessons",
+      "confidence": 10,
+      "isRequired": true
+    },
+    {
+      "id": "assign-014-002",
+      "taskId": "task-014",
+      "stakeholderId": "stakeholder-002",
+      "role": "A",
+      "notes": "Product Owner accountable for product lessons learned and future improvements",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "assign-014-003",
+      "taskId": "task-014",
+      "stakeholderId": "stakeholder-003",
+      "role": "C",
+      "notes": "Solution Architect consulted on technical lessons learned and architectural insights",
+      "confidence": 8,
+      "isRequired": true
+    },
+    {
+      "id": "assign-014-004",
+      "taskId": "task-014",
+      "stakeholderId": "stakeholder-004",
+      "role": "C",
+      "notes": "Lead Frontend Developer consulted on development process improvements",
+      "confidence": 7,
+      "isRequired": true
+    },
+    {
+      "id": "assign-014-005",
+      "taskId": "task-014",
+      "stakeholderId": "stakeholder-005",
+      "role": "C",
+      "notes": "Lead Backend Developer consulted on development process improvements",
+      "confidence": 7,
+      "isRequired": true
+    },
+    {
+      "id": "assign-014-006",
+      "taskId": "task-014",
+      "stakeholderId": "stakeholder-007",
+      "role": "I",
+      "notes": "QA Engineer informed about quality process improvements and testing lessons",
+      "confidence": 6,
+      "isRequired": false
+    }
+  ],
+  "metadata": {
+    "version": "2.1.0",
+    "author": "RACI Matrix Pro Team",
+    "industry": "Technology",
+    "organizationSize": "medium",
+    "methodology": "Agile Scrum with DevOps",
+    "compliance": ["GDPR", "SOC2", "ISO27001"],
+    "bestPractices": [
+      "Agile development methodology with 2-week sprints",
+      "Continuous integration and deployment (CI/CD)",
+      "Test-driven development (TDD) for critical components",
+      "Code review process for all changes",
+      "Security by design principles",
+      "Performance testing integrated into development cycle",
+      "Comprehensive documentation and knowledge transfer",
+      "Regular stakeholder communication and feedback loops"
+    ],
+    "prerequisites": [
+      "Product requirements documented",
+      "Technical infrastructure available",
+      "Development team assembled and trained",
+      "Security and compliance requirements defined",
+      "Budget and timeline approved by stakeholders"
+    ],
+    "estimatedDuration": "4-6 months",
+    "teamSize": "8-12 people",
+    "lastReviewed": "2024-09-09T00:00:00.000Z",
+    "reviewedBy": "Senior Solution Architect"
+  },
+  "usageCount": 0,
+  "rating": 4.8,
+  "reviewCount": 127,
+  "createdAt": "2024-01-15T09:00:00.000Z",
+  "updatedAt": "2024-09-01T14:30:00.000Z",
+  "createdBy": "system",
+  "organizationId": null
+}

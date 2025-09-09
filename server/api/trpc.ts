@@ -1,0 +1,1385 @@
+/**
+ * tRPC Server Setup for RACI Matrix Pro
+ * 
+ * Defines the tRPC context, middleware, and complete router structure
+ * with full type safety for all API endpoints.
+ */
+
+import { initTRPC, TRPCError } from '@trpc/server';
+import { type CreateNextContextOptions } from '@trpc/server/adapters/next';
+import { z } from 'zod';
+import superjson from 'superjson';
+import { PrismaClient } from '@prisma/client';
+
+// Import all validation schemas
+import {
+  CreateProjectSchema,
+  UpdateProjectSchema,
+  CreateMatrixSchema,
+  UpdateMatrixSchema,
+  CreateTaskSchema,
+  UpdateTaskSchema,
+  CreateStakeholderSchema,
+  UpdateStakeholderSchema,
+  CreateRACIAssignmentSchema,
+  UpdateRACIAssignmentSchema,
+  BulkRACIAssignmentSchema,
+  CreateCommentSchema,
+  UpdateCommentSchema,
+  PaginationParamsSchema,
+  SearchParamsSchema,
+  ExportOptionsSchema,
+  ValidationResultSchema,
+  RACIRoleSchema,
+  TaskStatusSchema,
+  TaskPrioritySchema,
+  ValidationSeveritySchema,
+} from '../../lib/validation/schemas';
+
+// Import API types
+import type {
+  ProjectAPI,
+  MatrixAPI,
+  TaskAPI,
+  StakeholderAPI,
+  AssignmentAPI,
+  ValidationAPI,
+  ExportAPI,
+  CommentAPI,
+  CollaborationAPI,
+  AnalyticsAPI,
+} from '../../lib/types/api';
+
+// Import audit middleware
+import createAuditMiddleware from '../middleware/audit';
+
+// ============================================================================
+// Constants
+// ============================================================================
+
+/** Default pagination page number */
+const DEFAULT_PAGE = 1;
+
+/** Default pagination limit */
+const DEFAULT_LIMIT = 10;
+
+/** Maximum over-allocation threshold for stakeholders */
+const MAX_ALLOCATION_THRESHOLD = 15;
+
+// Import repositories
+import { projectRepository } from '../db/repositories/project.repository';
+import { matrixRepository } from '../db/repositories/matrix.repository';
+import { assignmentRepository } from '../db/repositories/assignment.repository';
+
+// Import standalone routers (no circular dependency)
+import { templatesRouter } from './routers/templates-standalone';
+
+// ============================================================================
+// Context Creation
+// ============================================================================
+
+/**
+ * Creates context for tRPC requests
+ * This is where you would typically add authentication, database connections, etc.
+ */
+// Initialize Prisma client
+const globalForPrisma = globalThis as unknown as {
+  prisma: PrismaClient | undefined;
+};
+
+export const prisma = globalForPrisma.prisma ??
+  new PrismaClient({
+    log: ['query', 'error', 'warn'],
+  });
+
+if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;
+
+export const createTRPCContext = async (opts: CreateNextContextOptions) => {
+  const { req, res } = opts;
+
+  // Mock user context - in real app, extract from JWT/session
+  const getUserFromHeader = () => {
+    const authHeader = req.headers.authorization;
+    // TODO: Implement real authentication
+    return {
+      id: 'mock-user-id',
+      email: 'user@example.com',
+      name: 'Mock User',
+      organizationId: 'mock-organization-id',
+    };
+  };
+
+  return {
+    req,
+    res,
+    user: getUserFromHeader(),
+    db: prisma,
+  };
+};
+
+export type Context = Awaited<ReturnType<typeof createTRPCContext>>;
+
+// ============================================================================
+// tRPC Initialization
+// ============================================================================
+
+const t = initTRPC.context<Context>().create({
+  transformer: superjson,
+  errorFormatter({ shape, error }) {
+    return {
+      ...shape,
+      data: {
+        ...shape.data,
+        zodError:
+          error.cause instanceof z.ZodError ? error.cause.flatten() : null,
+      },
+    };
+  },
+});
+
+export const createTRPCRouter = t.router;
+export const publicProcedure = t.procedure;
+
+// Routers will be imported later to avoid circular dependency
+
+// ============================================================================
+// Middleware
+// ============================================================================
+
+/**
+ * Authentication middleware
+ * Ensures user is authenticated before accessing protected routes
+ */
+const enforceUserIsAuthed = t.middleware(({ ctx, next }) => {
+  if (!ctx.user) {
+    throw new TRPCError({
+      code: 'UNAUTHORIZED',
+      message: 'User must be authenticated',
+    });
+  }
+  return next({
+    ctx: {
+      // infers the `user` as non-nullable
+      user: ctx.user,
+    },
+  });
+});
+
+/**
+ * Protected procedure that requires authentication
+ */
+export const protectedProcedure = t.procedure.use(enforceUserIsAuthed);
+
+/**
+ * Rate limiting middleware
+ */
+const rateLimitMiddleware = t.middleware(async ({ ctx, next }) => {
+  // TODO: Implement rate limiting logic
+  // Could use Redis or in-memory store to track request counts
+  return next();
+});
+
+/**
+ * Audit logging middleware
+ */
+const { auditMiddleware: createAuditLog, auditLogger } = createAuditMiddleware(prisma);
+
+const auditMiddleware = t.middleware(async ({ ctx, path, type, next }) => {
+  const start = Date.now();
+  const result = await next();
+  const duration = Date.now() - start;
+
+  // Log basic request information
+  console.log(`${type} ${path} - ${duration}ms`, {
+    userId: ctx.user?.id,
+    success: result.ok,
+  });
+
+  return result;
+});
+
+// ============================================================================
+// Project Router
+// ============================================================================
+
+const projectRouter = createTRPCRouter({
+  list: protectedProcedure
+    .input(
+      PaginationParamsSchema.extend({
+        search: z.string().optional(),
+        status: z.array(z.string()).optional(),
+        organizationId: z.string().uuid().optional(),
+      })
+    )
+    .query(async ({ input, ctx }) => {
+      const { page = DEFAULT_PAGE, limit = DEFAULT_LIMIT, search, status, organizationId } = input;
+      
+      // Build filter conditions
+      const where: any = {};
+      if (organizationId) where.organizationId = organizationId;
+      if (status && status.length > 0) where.status = { in: status };
+      if (search) where.name = { contains: search, mode: 'insensitive' };
+
+      const result = await projectRepository.findManyWithOptions(
+        where,
+        {
+          pagination: {
+            skip: (page - 1) * limit,
+            take: limit,
+          },
+          orderBy: { createdAt: 'desc' },
+        }
+      );
+
+      return {
+        projects: result.data,
+        pagination: {
+          page,
+          limit,
+          total: result.total,
+          totalPages: Math.ceil(result.total / limit),
+          hasMore: result.hasMore,
+        },
+      };
+    }),
+
+  get: protectedProcedure
+    .input(z.object({ id: z.string().uuid() }))
+    .query(async ({ input, ctx }): Promise<ProjectAPI.GetOutput> => {
+      const project = await projectRepository.findByIdWithRelations(
+        input.id,
+        {
+          organization: true,
+          createdBy: true,
+          stakeholders: true,
+          tasks: true,
+          _count: true,
+        }
+      );
+
+      if (!project) {
+        throw new TRPCError({
+          code: 'NOT_FOUND',
+          message: 'Project not found',
+        });
+      }
+
+      return { project: project as any } as ProjectAPI.GetOutput;
+    }),
+
+  create: protectedProcedure
+    .input(CreateProjectSchema)
+    .mutation(async ({ input, ctx }): Promise<ProjectAPI.CreateOutput> => {
+      const project = await projectRepository.create({
+        name: input.name,
+        description: input.description ?? null,
+        status: input.status || 'planning',
+        settings: input.settings,
+        organizationId: input.organizationId || ctx.user.organizationId || 'default-org',
+        createdById: ctx.user.id,
+      });
+
+      return { 
+        project: {
+          ...project,
+          createdBy: project.createdById,
+          updatedBy: project.createdById, // In real app, this would be different
+          deletedAt: null,
+          isDeleted: false,
+          startDate: null,
+          endDate: null,
+        } as any
+      };
+    }),
+
+  update: protectedProcedure
+    .input(z.object({
+      id: z.string().uuid(),
+      name: z.string().min(1).max(200).trim().optional(),
+      description: z.string().max(2000).nullable().optional(),
+      status: z.enum(['planning', 'active', 'completed', 'on_hold', 'cancelled']).optional(),
+      startDate: z.date().nullable().optional(),
+      endDate: z.date().nullable().optional(),
+      organizationId: z.string().uuid().nullable().optional(),
+    }))
+    .mutation(async ({ input, ctx }): Promise<ProjectAPI.UpdateOutput> => {
+      const { id, ...updateData } = input;
+      
+      const project = await projectRepository.update(id, updateData);
+
+      return { 
+        project: {
+          ...project,
+          createdBy: project.createdById,
+          updatedBy: project.createdById,
+          deletedAt: null,
+          isDeleted: false,
+          startDate: null,
+          endDate: null,
+        } as any
+      };
+    }),
+
+  delete: protectedProcedure
+    .input(z.object({
+      id: z.string().uuid(),
+      force: z.boolean().optional(),
+    }))
+    .mutation(async ({ input, ctx }): Promise<ProjectAPI.DeleteOutput> => {
+      const { id, force = false } = input;
+      
+      if (force) {
+        // Hard delete
+        await projectRepository.delete(id);
+        return { success: true };
+      } else {
+        // Soft delete (archive)
+        await projectRepository.archive(id);
+        return { success: true };
+      }
+    }),
+});
+
+// ============================================================================
+// Matrix Router
+// ============================================================================
+
+const matrixRouter = createTRPCRouter({
+  list: protectedProcedure
+    .input(
+      PaginationParamsSchema.extend({
+        projectId: z.string().uuid(),
+        search: z.string().optional(),
+        template: z.string().optional(),
+        isActive: z.boolean().optional(),
+      })
+    )
+    .query(async ({ input, ctx }): Promise<MatrixAPI.ListOutput> => {
+      // TODO: Implement matrix list
+      throw new TRPCError({
+        code: 'NOT_IMPLEMENTED',
+        message: 'Matrix list not implemented yet',
+      });
+    }),
+
+  get: protectedProcedure
+    .input(z.object({
+      id: z.string().uuid(),
+      includeDeleted: z.boolean().optional(),
+    }))
+    .query(async ({ input, ctx }): Promise<MatrixAPI.GetOutput> => {
+      // TODO: Implement matrix retrieval with related data
+      throw new TRPCError({
+        code: 'NOT_IMPLEMENTED',
+        message: 'Matrix get not implemented yet',
+      });
+    }),
+
+  create: protectedProcedure
+    .input(CreateMatrixSchema)
+    .mutation(async ({ input, ctx }): Promise<MatrixAPI.CreateOutput> => {
+      // TODO: Implement matrix creation
+      throw new TRPCError({
+        code: 'NOT_IMPLEMENTED',
+        message: 'Matrix creation not implemented yet',
+      });
+    }),
+
+  update: protectedProcedure
+    .input(z.object({
+      id: z.string().uuid(),
+      name: z.string().min(1).max(200).trim().optional(),
+      description: z.string().max(1000).nullable().optional(),
+      isActive: z.boolean().optional(),
+    }))
+    .mutation(async ({ input, ctx }): Promise<MatrixAPI.UpdateOutput> => {
+      // TODO: Implement matrix update
+      throw new TRPCError({
+        code: 'NOT_IMPLEMENTED',
+        message: 'Matrix update not implemented yet',
+      });
+    }),
+
+  delete: protectedProcedure
+    .input(z.object({
+      id: z.string().uuid(),
+      force: z.boolean().optional(),
+    }))
+    .mutation(async ({ input, ctx }): Promise<MatrixAPI.DeleteOutput> => {
+      // TODO: Implement matrix deletion
+      throw new TRPCError({
+        code: 'NOT_IMPLEMENTED',
+        message: 'Matrix deletion not implemented yet',
+      });
+    }),
+
+  clone: protectedProcedure
+    .input(z.object({
+      id: z.string().uuid(),
+      name: z.string().min(1).max(200),
+      includeAssignments: z.boolean().optional(),
+      projectId: z.string().uuid().optional(),
+    }))
+    .mutation(async ({ input, ctx }): Promise<MatrixAPI.CloneOutput> => {
+      // TODO: Implement matrix cloning
+      throw new TRPCError({
+        code: 'NOT_IMPLEMENTED',
+        message: 'Matrix cloning not implemented yet',
+      });
+    }),
+
+  validate: protectedProcedure
+    .input(z.object({ id: z.string().uuid() }))
+    .query(async ({ input, ctx }): Promise<MatrixAPI.ValidateOutput> => {
+      // TODO: Implement matrix validation
+      throw new TRPCError({
+        code: 'NOT_IMPLEMENTED',
+        message: 'Matrix validation not implemented yet',
+      });
+    }),
+
+  getTemplates: publicProcedure
+    .query(async ({ ctx }): Promise<MatrixAPI.GetTemplatesOutput> => {
+      // TODO: Return predefined matrix templates
+      return {
+        templates: [
+          {
+            id: 'software_development',
+            name: 'Software Development',
+            description: 'Standard RACI matrix for software development projects',
+            category: 'Technology',
+            tasks: [
+              {
+                name: 'Requirements Analysis',
+                description: 'Gather and analyze business requirements',
+                category: 'planning',
+                priority: 'high',
+              },
+              {
+                name: 'System Design',
+                description: 'Create technical architecture and design',
+                category: 'planning',
+                priority: 'high',
+              },
+              {
+                name: 'Development',
+                description: 'Implement features and functionality',
+                category: 'development',
+                priority: 'medium',
+              },
+              {
+                name: 'Code Review',
+                description: 'Review code for quality and standards',
+                category: 'review',
+                priority: 'medium',
+              },
+              {
+                name: 'Testing',
+                description: 'Execute test cases and verify functionality',
+                category: 'testing',
+                priority: 'high',
+              },
+              {
+                name: 'Deployment',
+                description: 'Deploy to production environment',
+                category: 'deployment',
+                priority: 'critical',
+              },
+            ],
+            stakeholders: [
+              {
+                name: 'Product Owner',
+                role: 'business_owner',
+                department: 'product',
+              },
+              {
+                name: 'Project Manager',
+                role: 'project_manager',
+                department: 'engineering',
+              },
+              {
+                name: 'Tech Lead',
+                role: 'architect',
+                department: 'engineering',
+              },
+              {
+                name: 'Developer',
+                role: 'developer',
+                department: 'engineering',
+              },
+              {
+                name: 'QA Engineer',
+                role: 'qa_engineer',
+                department: 'engineering',
+              },
+              {
+                name: 'DevOps Engineer',
+                role: 'developer',
+                department: 'operations',
+              },
+            ],
+          },
+        ],
+      };
+    }),
+});
+
+// ============================================================================
+// Task Router
+// ============================================================================
+
+const taskRouter = createTRPCRouter({
+  list: protectedProcedure
+    .input(
+      PaginationParamsSchema.extend({
+        matrixId: z.string().uuid(),
+        search: z.string().optional(),
+        category: z.array(z.string()).optional(),
+        status: z.array(TaskStatusSchema).optional(),
+        priority: z.array(TaskPrioritySchema).optional(),
+        assignedTo: z.string().uuid().optional(),
+      })
+    )
+    .query(async ({ input, ctx }): Promise<TaskAPI.ListOutput> => {
+      // For this implementation, matrixId represents projectId
+      const projectId = input.matrixId;
+      
+      let tasks = await matrixRepository.findTasksByProject(projectId);
+
+      // Apply search filter
+      if (input.search) {
+        const searchLower = input.search.toLowerCase();
+        tasks = tasks.filter(t => 
+          t.name.toLowerCase().includes(searchLower) ||
+          t.description?.toLowerCase().includes(searchLower)
+        );
+      }
+
+      // Apply category filter
+      if (input.category && input.category.length > 0) {
+        tasks = tasks.filter(t => 
+          t.category && input.category!.includes(t.category)
+        );
+      }
+
+      // Apply status filter
+      if (input.status && input.status.length > 0) {
+        tasks = tasks.filter(t => 
+          input.status!.includes(t.status as any)
+        );
+      }
+
+      // Apply priority filter
+      if (input.priority && input.priority.length > 0) {
+        tasks = tasks.filter(t => 
+          input.priority!.includes(t.priority as any)
+        );
+      }
+
+      return {
+        items: tasks as any,
+        page: 1,
+        limit: tasks.length,
+        total: tasks.length,
+        hasNext: false,
+        hasPrev: false,
+      };
+    }),
+
+  get: protectedProcedure
+    .input(z.object({ id: z.string().uuid() }))
+    .query(async ({ input, ctx }): Promise<TaskAPI.GetOutput> => {
+      const task = await matrixRepository.findTaskById(input.id);
+
+      if (!task) {
+        throw new TRPCError({
+          code: 'NOT_FOUND',
+          message: 'Task not found',
+        });
+      }
+
+      return { 
+        task: task as any,
+        assignments: [],
+        comments: [],
+        parentTask: undefined,
+        subtasks: [],
+      };
+    }),
+
+  create: protectedProcedure
+    .input(CreateTaskSchema)
+    .mutation(async ({ input, ctx }): Promise<TaskAPI.CreateOutput> => {
+      const task = await matrixRepository.createTask({
+        name: input.name,
+        description: input.description,
+        category: input.category,
+        priority: input.priority || 'medium',
+        status: input.status || 'not_started',
+        order: input.order || 0,
+        projectId: input.matrixId, // Using matrixId as projectId for now
+        createdById: ctx.user.id,
+      });
+
+      return { task: task as any };
+    }),
+
+  update: protectedProcedure
+    .input(z.object({
+      id: z.string().uuid(),
+      name: z.string().min(1).max(200).trim().optional(),
+      description: z.string().max(2000).nullable().optional(),
+      category: z.enum(['planning', 'development', 'testing', 'deployment', 'documentation', 'review', 'approval', 'maintenance', 'other']).optional(),
+      priority: TaskPrioritySchema.optional(),
+      status: TaskStatusSchema.optional(),
+    }))
+    .mutation(async ({ input, ctx }): Promise<TaskAPI.UpdateOutput> => {
+      const { id, ...updateData } = input;
+      
+      const task = await matrixRepository.updateTask(id, updateData);
+
+      return { task: task as any };
+    }),
+
+  delete: protectedProcedure
+    .input(z.object({
+      id: z.string().uuid(),
+      force: z.boolean().optional(),
+    }))
+    .mutation(async ({ input, ctx }): Promise<TaskAPI.DeleteOutput> => {
+      const { id } = input;
+      
+      // First delete all assignments for this task
+      await assignmentRepository.deleteManyByTask(id);
+      
+      // Then delete the task
+      await matrixRepository.deleteTask(id);
+
+      return { success: true };
+    }),
+
+  bulkCreate: protectedProcedure
+    .input(z.object({
+      matrixId: z.string().uuid(),
+      tasks: z.array(z.object({
+        name: z.string().min(1).max(200).trim(),
+        description: z.string().max(2000).nullable().optional(),
+        category: z.enum(['planning', 'development', 'testing', 'deployment', 'documentation', 'review', 'approval', 'maintenance', 'other']),
+        priority: TaskPrioritySchema.default('medium'),
+        status: TaskStatusSchema.default('not_started'),
+        estimatedHours: z.number().min(0).max(9999).nullable().optional(),
+        actualHours: z.number().min(0).max(9999).nullable().optional(),
+        startDate: z.date().nullable().optional(),
+        endDate: z.date().nullable().optional(),
+        parentTaskId: z.string().uuid().nullable().optional(),
+        order: z.number().int().min(0).default(0),
+        tags: z.array(z.string().min(1).max(50)).default([]),
+      })).min(1).max(500),
+      createdBy: z.string().uuid(),
+    }))
+    .mutation(async ({ input, ctx }): Promise<TaskAPI.BulkCreateOutput> => {
+      const { matrixId: projectId, tasks } = input;
+      
+      const taskInputs = tasks.map(task => ({
+        name: task.name,
+        description: task.description,
+        category: task.category,
+        priority: task.priority,
+        status: task.status,
+        dueDate: task.endDate,
+        order: task.order,
+        projectId,
+        createdById: ctx.user.id,
+      }));
+
+      const createdTasks = await matrixRepository.bulkCreateTasks(taskInputs);
+
+      return { 
+        tasks: createdTasks as any,
+        created: createdTasks.length,
+        failed: 0,
+      };
+    }),
+
+  reorder: protectedProcedure
+    .input(z.object({
+      matrixId: z.string().uuid(),
+      taskIds: z.array(z.string().uuid()).min(1),
+    }))
+    .mutation(async ({ input, ctx }): Promise<TaskAPI.ReorderOutput> => {
+      const { matrixId: projectId, taskIds } = input;
+      
+      const taskOrders = taskIds.map((id, index) => ({ id, order: index }));
+      const tasks = await matrixRepository.reorderTasks(projectId, taskOrders);
+
+      return { tasks: tasks as any };
+    }),
+
+  getCategories: publicProcedure
+    .input(z.object({
+      matrixId: z.string().uuid().optional(),
+    }))
+    .query(async ({ input, ctx }): Promise<TaskAPI.GetCategoriesOutput> => {
+      // TODO: Return available task categories with counts
+      return {
+        categories: [
+          {
+            category: 'planning',
+            name: 'Planning',
+            description: 'Project planning and strategy tasks',
+            color: '#3b82f6',
+            taskCount: 0,
+          },
+          {
+            category: 'development',
+            name: 'Development',
+            description: 'Implementation and coding tasks',
+            color: '#10b981',
+            taskCount: 0,
+          },
+          {
+            category: 'testing',
+            name: 'Testing',
+            description: 'Quality assurance and testing tasks',
+            color: '#f59e0b',
+            taskCount: 0,
+          },
+          {
+            category: 'deployment',
+            name: 'Deployment',
+            description: 'Release and deployment tasks',
+            color: '#ef4444',
+            taskCount: 0,
+          },
+          {
+            category: 'documentation',
+            name: 'Documentation',
+            description: 'Documentation and knowledge sharing',
+            color: '#8b5cf6',
+            taskCount: 0,
+          },
+        ],
+      };
+    }),
+});
+
+// ============================================================================
+// Stakeholder Router
+// ============================================================================
+
+const stakeholderRouter = createTRPCRouter({
+  list: protectedProcedure
+    .input(
+      PaginationParamsSchema.extend({
+        matrixId: z.string().uuid().optional(),
+        projectId: z.string().uuid().optional(),
+        search: z.string().optional(),
+        department: z.array(z.string()).optional(),
+        role: z.array(z.string()).optional(),
+        isExternal: z.boolean().optional(),
+      })
+    )
+    .query(async ({ input, ctx }): Promise<StakeholderAPI.ListOutput> => {
+      const { projectId } = input;
+      
+      if (!projectId) {
+        throw new TRPCError({
+          code: 'BAD_REQUEST',
+          message: 'Project ID is required',
+        });
+      }
+
+      const stakeholders = await matrixRepository.findStakeholdersByProject(
+        projectId,
+        true // include inactive for filtering
+      );
+
+      // Apply search filter if provided
+      let filtered = stakeholders;
+      if (input.search) {
+        const searchLower = input.search.toLowerCase();
+        filtered = stakeholders.filter(s => 
+          s.name.toLowerCase().includes(searchLower) ||
+          s.email?.toLowerCase().includes(searchLower)
+        );
+      }
+
+      // Apply department filter if provided
+      if (input.department && input.department.length > 0) {
+        filtered = filtered.filter(s => 
+          s.department && input.department!.includes(s.department)
+        );
+      }
+
+      // Apply role filter if provided
+      if (input.role && input.role.length > 0) {
+        filtered = filtered.filter(s => 
+          s.role && input.role!.includes(s.role)
+        );
+      }
+
+      return {
+        items: filtered as any,
+        page: 1,
+        limit: filtered.length,
+        total: filtered.length,
+        hasNext: false,
+        hasPrev: false,
+      };
+    }),
+
+  get: protectedProcedure
+    .input(z.object({ id: z.string().uuid() }))
+    .query(async ({ input, ctx }): Promise<StakeholderAPI.GetOutput> => {
+      const stakeholder = await matrixRepository.findStakeholderById(input.id);
+
+      if (!stakeholder) {
+        throw new TRPCError({
+          code: 'NOT_FOUND',
+          message: 'Stakeholder not found',
+        });
+      }
+
+      // Get workload analysis
+      const workload = await assignmentRepository.getStakeholderWorkload(input.id);
+
+      return { 
+        stakeholder: stakeholder as any,
+        assignments: [],
+        workload: (workload || {
+          totalTasks: 0,
+          responsibleTasks: 0,
+          accountableTasks: 0,
+          consultedTasks: 0,
+          informedTasks: 0,
+          overallocatedTasks: 0,
+          workloadScore: 0,
+        }) as any,
+        comments: [],
+      };
+    }),
+
+  create: protectedProcedure
+    .input(CreateStakeholderSchema)
+    .mutation(async ({ input, ctx }): Promise<StakeholderAPI.CreateOutput> => {
+      const stakeholder = await matrixRepository.createStakeholder({
+        name: input.name,
+        email: input.email,
+        role: input.role,
+        department: input.department,
+        color: input.color,
+        projectId: 'default-project', // TODO: Get from context or input
+        createdById: ctx.user.id,
+      });
+
+      return { stakeholder: stakeholder as any };
+    }),
+
+  update: protectedProcedure
+    .input(z.object({
+      id: z.string().uuid(),
+      name: z.string().min(1).max(100).trim().optional(),
+      email: z.string().email().nullable().optional(),
+      role: z.enum(['project_manager', 'team_lead', 'developer', 'analyst', 'designer', 'qa_engineer', 'architect', 'business_owner', 'consultant', 'other']).optional(),
+      department: z.enum(['engineering', 'product', 'design', 'marketing', 'sales', 'hr', 'finance', 'operations', 'legal', 'other']).optional(),
+    }))
+    .mutation(async ({ input, ctx }): Promise<StakeholderAPI.UpdateOutput> => {
+      const { id, ...updateData } = input;
+      
+      const stakeholder = await matrixRepository.updateStakeholder(id, updateData);
+
+      return { stakeholder: stakeholder as any };
+    }),
+
+  delete: protectedProcedure
+    .input(z.object({
+      id: z.string().uuid(),
+      force: z.boolean().optional(),
+      reassignTo: z.string().uuid().optional(),
+    }))
+    .mutation(async ({ input, ctx }): Promise<StakeholderAPI.DeleteOutput> => {
+      const { id, force = false, reassignTo } = input;
+      
+      if (force) {
+        // First delete all assignments for this stakeholder
+        await assignmentRepository.deleteManyByStakeholder(id);
+        
+        // Then delete the stakeholder
+        await matrixRepository.deleteStakeholder(id);
+        return { success: true, reassignedAssignments: 0 };
+      } else {
+        // Soft delete (deactivate)
+        await matrixRepository.updateStakeholder(id, { isActive: false });
+        return { success: true, reassignedAssignments: 0 };
+      }
+    }),
+
+  bulkCreate: protectedProcedure
+    .input(z.object({
+      stakeholders: z.array(CreateStakeholderSchema).min(1).max(200),
+    }))
+    .mutation(async ({ input, ctx }): Promise<StakeholderAPI.BulkCreateOutput> => {
+      const stakeholderInputs = input.stakeholders.map(s => ({
+        name: s.name,
+        email: s.email,
+        role: s.role,
+        department: s.department,
+        color: s.color,
+        projectId: 'default-project', // TODO: Get from context or input
+        createdById: ctx.user.id,
+      }));
+
+      const stakeholders = await matrixRepository.bulkCreateStakeholders(stakeholderInputs);
+
+      return { 
+        stakeholders: stakeholders as any,
+        created: stakeholders.length,
+        failed: 0,
+      };
+    }),
+});
+
+// ============================================================================
+// Assignment Router
+// ============================================================================
+
+const assignmentRouter = createTRPCRouter({
+  list: protectedProcedure
+    .input(
+      PaginationParamsSchema.extend({
+        matrixId: z.string().uuid(),
+        taskId: z.string().uuid().optional(),
+        stakeholderId: z.string().uuid().optional(),
+        role: z.array(RACIRoleSchema).optional(),
+      })
+    )
+    .query(async ({ input, ctx }): Promise<AssignmentAPI.ListOutput> => {
+      const { taskId, stakeholderId, role } = input;
+      
+      // Build where conditions
+      const where: any = {};
+      if (taskId) where.taskId = taskId;
+      if (stakeholderId) where.stakeholderId = stakeholderId;
+      if (role && role.length > 0) where.role = { in: role };
+
+      const assignments = await assignmentRepository.findManyWithDetails(where);
+
+      return {
+        items: assignments as any,
+        page: 1,
+        limit: assignments.length,
+        total: assignments.length,
+        hasNext: false,
+        hasPrev: false,
+      };
+    }),
+
+  get: protectedProcedure
+    .input(z.object({
+      taskId: z.string().uuid(),
+      stakeholderId: z.string().uuid(),
+    }))
+    .query(async ({ input, ctx }): Promise<AssignmentAPI.GetOutput> => {
+      const assignment = await assignmentRepository.findByTaskAndStakeholder(
+        input.taskId,
+        input.stakeholderId
+      );
+
+      if (!assignment) {
+        throw new TRPCError({
+          code: 'NOT_FOUND',
+          message: 'Assignment not found',
+        });
+      }
+
+      return { 
+        assignment: assignment as any,
+        task: {} as any, // TODO: Fetch actual task
+        stakeholder: {} as any, // TODO: Fetch actual stakeholder
+        validationIssues: [],
+      };
+    }),
+
+  create: protectedProcedure
+    .input(CreateRACIAssignmentSchema)
+    .mutation(async ({ input, ctx }): Promise<AssignmentAPI.CreateOutput> => {
+      const assignment = await assignmentRepository.create({
+        role: input.role,
+        taskId: input.taskId,
+        stakeholderId: input.stakeholderId,
+      });
+
+      return { 
+        assignment: assignment as any,
+        validationResult: {
+          isValid: true,
+          violations: [],
+          summary: {
+            totalViolations: 0,
+            errorCount: 0,
+            warningCount: 0,
+            infoCount: 0,
+          }
+        } as any,
+      };
+    }),
+
+  update: protectedProcedure
+    .input(z.object({
+      taskId: z.string().uuid(),
+      stakeholderId: z.string().uuid(),
+      role: RACIRoleSchema.optional(),
+      notes: z.string().max(500).nullable().optional(),
+      confidence: z.number().int().min(1).max(5).optional(),
+    }))
+    .mutation(async ({ input, ctx }): Promise<AssignmentAPI.UpdateOutput> => {
+      const { taskId, stakeholderId, role, ...updateData } = input;
+      
+      if (!role) {
+        throw new TRPCError({
+          code: 'BAD_REQUEST',
+          message: 'Role is required for assignment update',
+        });
+      }
+
+      const assignment = await assignmentRepository.updateByTaskAndStakeholder(
+        taskId,
+        stakeholderId,
+        { role }
+      );
+
+      return { 
+        assignment: assignment as any,
+        validationResult: {
+          isValid: true,
+          violations: [],
+          summary: {
+            totalViolations: 0,
+            errorCount: 0,
+            warningCount: 0,
+            infoCount: 0,
+          }
+        } as any,
+      };
+    }),
+
+  delete: protectedProcedure
+    .input(z.object({
+      taskId: z.string().uuid(),
+      stakeholderId: z.string().uuid(),
+    }))
+    .mutation(async ({ input, ctx }): Promise<AssignmentAPI.DeleteOutput> => {
+      await assignmentRepository.deleteByTaskAndStakeholder(
+        input.taskId,
+        input.stakeholderId
+      );
+
+      return { 
+        success: true,
+        validationResult: {
+          isValid: true,
+          violations: [],
+          summary: {
+            totalViolations: 0,
+            errorCount: 0,
+            warningCount: 0,
+            infoCount: 0,
+          }
+        } as any,
+      };
+    }),
+
+  bulkAssign: protectedProcedure
+    .input(BulkRACIAssignmentSchema)
+    .mutation(async ({ input, ctx }): Promise<AssignmentAPI.BulkAssignOutput> => {
+      const operations = input.assignments.map(assignment => ({
+        type: 'create' as const,
+        taskId: assignment.taskId,
+        stakeholderId: assignment.stakeholderId,
+        role: assignment.role,
+      }));
+
+      const results = await matrixRepository.bulkAssignmentOperations(operations);
+
+      return { 
+        assignments: results as any,
+        created: results.length,
+        updated: 0,
+        validationResult: {
+          isValid: true,
+          violations: [],
+          summary: {
+            totalViolations: 0,
+            errorCount: 0,
+            warningCount: 0,
+            infoCount: 0,
+          }
+        } as any,
+      };
+    }),
+
+  getMatrix: protectedProcedure
+    .input(z.object({ matrixId: z.string().uuid() }))
+    .query(async ({ input, ctx }): Promise<AssignmentAPI.GetMatrixAssignmentsOutput> => {
+      // For this implementation, matrixId represents projectId
+      const projectId = input.matrixId;
+      
+      const matrixData = await matrixRepository.getFullMatrix(projectId);
+
+      return {
+        assignments: matrixData.assignments as any,
+        matrix: {
+          matrixId: projectId,
+          tasks: matrixData.tasks as any,
+          stakeholders: matrixData.stakeholders as any,
+          assignments: {},
+        } as any,
+      };
+    }),
+});
+
+// ============================================================================
+// Validation Router
+// ============================================================================
+
+const validationRouter = createTRPCRouter({
+  validateMatrix: protectedProcedure
+    .input(z.object({
+      matrixId: z.string().uuid(),
+      includeWarnings: z.boolean().optional(),
+    }))
+    .query(async ({ input, ctx }): Promise<ValidationAPI.ValidateMatrixOutput> => {
+      const { matrixId: projectId } = input;
+      
+      const validation = await matrixRepository.validateAccountabilityRules(projectId);
+
+      return {
+        validationResult: {
+          matrixId: projectId,
+          isValid: validation.isValid,
+          validatedAt: new Date(),
+          issues: validation.violations.map(v => ({
+            id: v.taskId,
+            ruleType: 'single_accountable' as const,
+            severity: 'error' as const,
+            message: v.issue,
+            taskId: v.taskId,
+            stakeholderId: undefined,
+            suggestions: [],
+          })),
+          summary: {
+            totalIssues: validation.violations.length,
+            errorCount: validation.violations.length,
+            warningCount: 0,
+            infoCount: 0,
+            tasksWithIssues: validation.violations.length,
+            stakeholdersWithIssues: 0,
+            complianceScore: validation.isValid ? 100 : 0,
+          },
+        } as any,
+      };
+    }),
+
+  validateAssignment: protectedProcedure
+    .input(z.object({
+      taskId: z.string().uuid(),
+      stakeholderId: z.string().uuid(),
+      role: RACIRoleSchema,
+    }))
+    .query(async ({ input, ctx }): Promise<ValidationAPI.ValidateAssignmentOutput> => {
+      const { taskId, stakeholderId, role } = input;
+      
+      // Basic validation - check if assignment would create conflicts
+      const existingAssignment = await assignmentRepository.findByTaskAndStakeholder(taskId, stakeholderId);
+      
+      const violations = [];
+      
+      // If this is an 'A' role, check if there's already an accountable person
+      if (role === 'A') {
+        const taskAssignments = await assignmentRepository.findMany({ taskId });
+        const accountableCount = taskAssignments.filter(a => a.role === 'A').length;
+        
+        if (accountableCount > 0 && !existingAssignment) {
+          violations.push({
+            id: `${taskId}-${stakeholderId}`,
+            type: 'error' as const,
+            severity: 'high' as const,
+            message: 'Task already has an accountable person assigned',
+            field: 'role',
+            entityType: 'assignment' as const,
+            entityId: `${taskId}-${stakeholderId}`,
+            rule: 'SINGLE_ACCOUNTABLE',
+            details: {
+              currentAccountableCount: accountableCount,
+            },
+          });
+        }
+      }
+
+      return {
+        isValid: violations.length === 0,
+        issues: violations.map(v => v.message),
+        suggestions: [],
+      };
+    }),
+
+  getRules: publicProcedure
+    .query(async ({ ctx }): Promise<ValidationAPI.GetValidationRulesOutput> => {
+      // TODO: Return available validation rules
+      return {
+        rules: [
+          {
+            id: 'single_accountable',
+            name: 'Single Accountable',
+            description: 'Each task must have exactly one accountable person',
+            severity: 'error',
+            category: 'RACI Rules',
+            isEnabled: true,
+          },
+          {
+            id: 'required_responsible',
+            name: 'Required Responsible',
+            description: 'Each task must have at least one responsible person',
+            severity: 'error',
+            category: 'RACI Rules',
+            isEnabled: true,
+          },
+          {
+            id: 'no_assignments',
+            name: 'No Assignments',
+            description: 'Tasks should have at least one assignment',
+            severity: 'warning',
+            category: 'Completeness',
+            isEnabled: true,
+          },
+        ],
+      };
+    }),
+});
+
+// ============================================================================
+// Comment Router
+// ============================================================================
+
+const commentRouter = createTRPCRouter({
+  list: protectedProcedure
+    .input(
+      PaginationParamsSchema.extend({
+        taskId: z.string().uuid().optional(),
+        stakeholderId: z.string().uuid().optional(),
+        assignmentId: z.string().uuid().optional(),
+        isResolved: z.boolean().optional(),
+      })
+    )
+    .query(async ({ input, ctx }): Promise<CommentAPI.ListOutput> => {
+      // TODO: Implement comment list
+      throw new TRPCError({
+        code: 'NOT_IMPLEMENTED',
+        message: 'Comment list not implemented yet',
+      });
+    }),
+
+  create: protectedProcedure
+    .input(CreateCommentSchema)
+    .mutation(async ({ input, ctx }): Promise<CommentAPI.CreateOutput> => {
+      // TODO: Implement comment creation
+      throw new TRPCError({
+        code: 'NOT_IMPLEMENTED',
+        message: 'Comment creation not implemented yet',
+      });
+    }),
+
+  update: protectedProcedure
+    .input(z.object({
+      id: z.string().uuid(),
+      content: z.string().min(1).max(2000).trim().optional(),
+      isResolved: z.boolean().optional(),
+    }))
+    .mutation(async ({ input, ctx }): Promise<CommentAPI.UpdateOutput> => {
+      // TODO: Implement comment update
+      throw new TRPCError({
+        code: 'NOT_IMPLEMENTED',
+        message: 'Comment update not implemented yet',
+      });
+    }),
+
+  delete: protectedProcedure
+    .input(z.object({ id: z.string().uuid() }))
+    .mutation(async ({ input, ctx }): Promise<CommentAPI.DeleteOutput> => {
+      // TODO: Implement comment deletion
+      throw new TRPCError({
+        code: 'NOT_IMPLEMENTED',
+        message: 'Comment deletion not implemented yet',
+      });
+    }),
+});
+
+// ============================================================================
+// Analytics Router
+// ============================================================================
+
+const analyticsRouter = createTRPCRouter({
+  getMatrixStats: protectedProcedure
+    .input(z.object({
+      matrixId: z.string().uuid(),
+      dateRange: z.object({
+        start: z.date(),
+        end: z.date(),
+      }).optional(),
+    }))
+    .query(async ({ input, ctx }): Promise<AnalyticsAPI.GetMatrixStatsOutput> => {
+      // TODO: Implement matrix analytics
+      throw new TRPCError({
+        code: 'NOT_IMPLEMENTED',
+        message: 'Matrix analytics not implemented yet',
+      });
+    }),
+
+  getProjectStats: protectedProcedure
+    .input(z.object({ projectId: z.string().uuid() }))
+    .query(async ({ input, ctx }): Promise<AnalyticsAPI.GetProjectStatsOutput> => {
+      // TODO: Implement project analytics
+      throw new TRPCError({
+        code: 'NOT_IMPLEMENTED',
+        message: 'Project analytics not implemented yet',
+      });
+    }),
+});
+
+// ============================================================================
+// Main App Router
+// ============================================================================
+
+/**
+ * Main tRPC router combining all sub-routers
+ * This is the primary API contract for the RACI Matrix Pro application
+ */
+export const appRouter = createTRPCRouter({
+  // Core entity routers
+  project: projectRouter,
+  matrix: matrixRouter,
+  task: taskRouter,
+  stakeholder: stakeholderRouter,
+  assignment: assignmentRouter,
+  
+  // Feature routers
+  validation: validationRouter,
+  templates: templatesRouter, // Now using standalone router to avoid circular dependency
+  comment: commentRouter,
+  analytics: analyticsRouter,
+  // Note: export router is temporarily disabled to fix circular dependency
+  // TODO: Re-enable after fixing circular dependency
+
+  // Health check
+  health: publicProcedure
+    .query(() => {
+      return {
+        status: 'ok',
+        timestamp: new Date(),
+        version: '1.0.0',
+      };
+    }),
+});
+
+// Export types for client-side usage
+export type AppRouter = typeof appRouter;
