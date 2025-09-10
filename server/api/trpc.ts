@@ -1,15 +1,12 @@
 /**
  * tRPC Server Setup for RACI Matrix Pro
  * 
- * Defines the tRPC context, middleware, and complete router structure
- * with full type safety for all API endpoints.
+ * Main router that combines all sub-routers with full type safety.
+ * Uses base tRPC utilities to avoid circular dependencies.
  */
 
-import { initTRPC, TRPCError } from '@trpc/server';
-import { type CreateNextContextOptions } from '@trpc/server/adapters/next';
+import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
-import superjson from 'superjson';
-import { PrismaClient } from '@prisma/client';
 
 // Import all validation schemas
 import {
@@ -50,6 +47,21 @@ import type {
   AnalyticsAPI,
 } from '../../lib/types/api';
 
+// Import base tRPC utilities to avoid circular dependency
+import { 
+  createTRPCRouter, 
+  protectedProcedure, 
+  publicProcedure, 
+  prisma,
+  createTRPCContext
+} from './trpc-base';
+
+// Import CUID validation
+import { CuidSchema } from '../../lib/validation/schemas';
+
+// Re-export for API route
+export { createTRPCContext };
+
 // Import audit middleware
 import createAuditMiddleware from '../middleware/audit';
 
@@ -71,132 +83,10 @@ import { projectRepository } from '../db/repositories/project.repository';
 import { matrixRepository } from '../db/repositories/matrix.repository';
 import { assignmentRepository } from '../db/repositories/assignment.repository';
 
-// Import standalone routers (no circular dependency)
-import { templatesRouter } from './routers/templates-standalone';
-
-// ============================================================================
-// Context Creation
-// ============================================================================
-
-/**
- * Creates context for tRPC requests
- * This is where you would typically add authentication, database connections, etc.
- */
-// Initialize Prisma client
-const globalForPrisma = globalThis as unknown as {
-  prisma: PrismaClient | undefined;
-};
-
-export const prisma = globalForPrisma.prisma ??
-  new PrismaClient({
-    log: ['query', 'error', 'warn'],
-  });
-
-if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;
-
-export const createTRPCContext = async (opts: CreateNextContextOptions) => {
-  const { req, res } = opts;
-
-  // Mock user context - in real app, extract from JWT/session
-  const getUserFromHeader = () => {
-    const authHeader = req.headers.authorization;
-    // TODO: Implement real authentication
-    return {
-      id: 'mock-user-id',
-      email: 'user@example.com',
-      name: 'Mock User',
-      organizationId: 'mock-organization-id',
-    };
-  };
-
-  return {
-    req,
-    res,
-    user: getUserFromHeader(),
-    db: prisma,
-  };
-};
-
-export type Context = Awaited<ReturnType<typeof createTRPCContext>>;
-
-// ============================================================================
-// tRPC Initialization
-// ============================================================================
-
-const t = initTRPC.context<Context>().create({
-  transformer: superjson,
-  errorFormatter({ shape, error }) {
-    return {
-      ...shape,
-      data: {
-        ...shape.data,
-        zodError:
-          error.cause instanceof z.ZodError ? error.cause.flatten() : null,
-      },
-    };
-  },
-});
-
-export const createTRPCRouter = t.router;
-export const publicProcedure = t.procedure;
-
-// Routers will be imported later to avoid circular dependency
-
-// ============================================================================
-// Middleware
-// ============================================================================
-
-/**
- * Authentication middleware
- * Ensures user is authenticated before accessing protected routes
- */
-const enforceUserIsAuthed = t.middleware(({ ctx, next }) => {
-  if (!ctx.user) {
-    throw new TRPCError({
-      code: 'UNAUTHORIZED',
-      message: 'User must be authenticated',
-    });
-  }
-  return next({
-    ctx: {
-      // infers the `user` as non-nullable
-      user: ctx.user,
-    },
-  });
-});
-
-/**
- * Protected procedure that requires authentication
- */
-export const protectedProcedure = t.procedure.use(enforceUserIsAuthed);
-
-/**
- * Rate limiting middleware
- */
-const rateLimitMiddleware = t.middleware(async ({ ctx, next }) => {
-  // TODO: Implement rate limiting logic
-  // Could use Redis or in-memory store to track request counts
-  return next();
-});
-
-/**
- * Audit logging middleware
- */
-const { auditMiddleware: createAuditLog, auditLogger } = createAuditMiddleware(prisma);
-
-const auditMiddleware = t.middleware(async ({ ctx, path, type, next }) => {
-  const start = Date.now();
-  const result = await next();
-  const duration = Date.now() - start;
-
-  // Log basic request information
-  console.log(`${type} ${path} - ${duration}ms`, {
-    userId: ctx.user?.id,
-    success: result.ok,
-  });
-
-  return result;
-});
+// Import routers
+import { templatesRouter } from './routers/templates';
+import { auditRouter } from './routers/audit';
+import { exportRouter } from './routers/export';
 
 // ============================================================================
 // Project Router
@@ -208,7 +98,7 @@ const projectRouter = createTRPCRouter({
       PaginationParamsSchema.extend({
         search: z.string().optional(),
         status: z.array(z.string()).optional(),
-        organizationId: z.string().uuid().optional(),
+        organizationId: CuidSchema.optional(),
       })
     )
     .query(async ({ input, ctx }) => {
@@ -244,7 +134,7 @@ const projectRouter = createTRPCRouter({
     }),
 
   get: protectedProcedure
-    .input(z.object({ id: z.string().uuid() }))
+    .input(z.object({ id: CuidSchema }))
     .query(async ({ input, ctx }): Promise<ProjectAPI.GetOutput> => {
       const project = await projectRepository.findByIdWithRelations(
         input.id,
@@ -284,6 +174,101 @@ const projectRouter = createTRPCRouter({
           ...project,
           createdBy: project.createdById,
           updatedBy: project.createdById, // In real app, this would be different
+          deletedAt: null,
+          isDeleted: false,
+          startDate: null,
+          endDate: null,
+        } as any
+      };
+    }),
+
+  createFromTemplate: protectedProcedure
+    .input(z.object({
+      templateId: CuidSchema,
+      name: z.string().min(1).max(200).trim(),
+      description: z.string().max(2000).optional(),
+      organizationId: z.string().optional(),
+    }))
+    .mutation(async ({ input, ctx }): Promise<ProjectAPI.CreateOutput> => {
+      // Get the template from templates router
+      let template;
+      try {
+        template = await templatesRouter.createCaller(ctx).getTemplateById({ id: input.templateId });
+      } catch (error) {
+        console.error('Template lookup failed:', error);
+        throw new TRPCError({
+          code: 'NOT_FOUND',
+          message: `Record with id ${input.templateId} not found`,
+        });
+      }
+      
+      if (!template) {
+        throw new TRPCError({
+          code: 'NOT_FOUND',
+          message: `Record with id ${input.templateId} not found`,
+        });
+      }
+
+      // Create the project
+      const project = await projectRepository.create({
+        name: input.name,
+        description: input.description ?? template.description,
+        status: 'planning',
+        settings: { templateId: input.templateId },
+        organizationId: input.organizationId || ctx.user.organizationId || 'default-org',
+        createdById: ctx.user.id,
+      });
+
+      // Create tasks from template
+      const taskInputs = template.tasks.map((task, index) => ({
+        name: task.name,
+        description: task.description,
+        category: task.category,
+        priority: task.priority,
+        status: 'not_started',
+        order: task.order || index,
+        projectId: project.id,
+        createdById: ctx.user.id,
+      }));
+
+      const createdTasks = await matrixRepository.bulkCreateTasks(taskInputs);
+
+      // Create stakeholders from template
+      const stakeholderInputs = template.stakeholders.map(stakeholder => ({
+        name: stakeholder.name,
+        email: null, // Template stakeholders don't have emails
+        role: stakeholder.role,
+        department: stakeholder.department,
+        color: stakeholder.color,
+        projectId: project.id,
+        createdById: ctx.user.id,
+      }));
+
+      const createdStakeholders = await matrixRepository.bulkCreateStakeholders(stakeholderInputs);
+
+      // Create RACI assignments from template
+      const assignmentOperations = template.assignments.map(assignment => {
+        const task = createdTasks.find(t => template.tasks.findIndex(tt => tt.id === assignment.taskId) === createdTasks.indexOf(t));
+        const stakeholder = createdStakeholders.find(s => template.stakeholders.findIndex(ss => ss.id === assignment.stakeholderId) === createdStakeholders.indexOf(s));
+        
+        if (task && stakeholder) {
+          return {
+            type: 'create' as const,
+            taskId: task.id,
+            stakeholderId: stakeholder.id,
+            role: assignment.role,
+          };
+        }
+        return null;
+      }).filter(Boolean) as any[];
+
+      await matrixRepository.bulkAssignmentOperations(assignmentOperations);
+
+      return { 
+        project: {
+          ...project,
+          createdBy: project.createdById,
+          updatedBy: project.createdById,
           deletedAt: null,
           isDeleted: false,
           startDate: null,
@@ -532,12 +517,12 @@ const taskRouter = createTRPCRouter({
   list: protectedProcedure
     .input(
       PaginationParamsSchema.extend({
-        matrixId: z.string().uuid(),
+        matrixId: CuidSchema,
         search: z.string().optional(),
         category: z.array(z.string()).optional(),
         status: z.array(TaskStatusSchema).optional(),
         priority: z.array(TaskPrioritySchema).optional(),
-        assignedTo: z.string().uuid().optional(),
+        assignedTo: CuidSchema.optional(),
       })
     )
     .query(async ({ input, ctx }): Promise<TaskAPI.ListOutput> => {
@@ -771,8 +756,8 @@ const stakeholderRouter = createTRPCRouter({
   list: protectedProcedure
     .input(
       PaginationParamsSchema.extend({
-        matrixId: z.string().uuid().optional(),
-        projectId: z.string().uuid().optional(),
+        matrixId: CuidSchema.optional(),
+        projectId: CuidSchema.optional(),
         search: z.string().optional(),
         department: z.array(z.string()).optional(),
         role: z.array(z.string()).optional(),
@@ -947,9 +932,9 @@ const assignmentRouter = createTRPCRouter({
   list: protectedProcedure
     .input(
       PaginationParamsSchema.extend({
-        matrixId: z.string().uuid(),
-        taskId: z.string().uuid().optional(),
-        stakeholderId: z.string().uuid().optional(),
+        matrixId: CuidSchema,
+        taskId: CuidSchema.optional(),
+        stakeholderId: CuidSchema.optional(),
         role: z.array(RACIRoleSchema).optional(),
       })
     )
@@ -976,8 +961,8 @@ const assignmentRouter = createTRPCRouter({
 
   get: protectedProcedure
     .input(z.object({
-      taskId: z.string().uuid(),
-      stakeholderId: z.string().uuid(),
+      taskId: CuidSchema,
+      stakeholderId: CuidSchema,
     }))
     .query(async ({ input, ctx }): Promise<AssignmentAPI.GetOutput> => {
       const assignment = await assignmentRepository.findByTaskAndStakeholder(
@@ -1026,8 +1011,8 @@ const assignmentRouter = createTRPCRouter({
 
   update: protectedProcedure
     .input(z.object({
-      taskId: z.string().uuid(),
-      stakeholderId: z.string().uuid(),
+      taskId: CuidSchema,
+      stakeholderId: CuidSchema,
       role: RACIRoleSchema.optional(),
       notes: z.string().max(500).nullable().optional(),
       confidence: z.number().int().min(1).max(5).optional(),
@@ -1065,8 +1050,8 @@ const assignmentRouter = createTRPCRouter({
 
   delete: protectedProcedure
     .input(z.object({
-      taskId: z.string().uuid(),
-      stakeholderId: z.string().uuid(),
+      taskId: CuidSchema,
+      stakeholderId: CuidSchema,
     }))
     .mutation(async ({ input, ctx }): Promise<AssignmentAPI.DeleteOutput> => {
       await assignmentRepository.deleteByTaskAndStakeholder(
@@ -1364,11 +1349,11 @@ export const appRouter = createTRPCRouter({
   
   // Feature routers
   validation: validationRouter,
-  templates: templatesRouter, // Now using standalone router to avoid circular dependency
+  templates: templatesRouter,
   comment: commentRouter,
   analytics: analyticsRouter,
-  // Note: export router is temporarily disabled to fix circular dependency
-  // TODO: Re-enable after fixing circular dependency
+  audit: auditRouter,
+  export: exportRouter,
 
   // Health check
   health: publicProcedure
@@ -1380,6 +1365,8 @@ export const appRouter = createTRPCRouter({
       };
     }),
 });
+
+// Context function already exported at the top of file
 
 // Export types for client-side usage
 export type AppRouter = typeof appRouter;
