@@ -9,6 +9,27 @@ import { z } from 'zod';
 import { RACI_ROLES } from '../types/raci';
 
 // ============================================================================
+// CUID Validation Helper
+// ============================================================================
+
+/**
+ * CUID validation regex - matches the format used by Prisma's cuid() function
+ * Format: c + 24-character string (letters and numbers) = 25 total characters
+ */
+const CUID_REGEX = /^c[a-z0-9]{24}$/i;
+
+/**
+ * CUID validation schema - accepts both CUID and UUID formats for compatibility
+ * Also accepts mock IDs for development
+ */
+export const CuidSchema = z.string().refine(
+  (val) => CUID_REGEX.test(val) || z.string().uuid().safeParse(val).success || val.startsWith('mock-'),
+  {
+    message: 'Must be a valid CUID, UUID, or mock ID format',
+  }
+);
+
+// ============================================================================
 // Base Schemas
 // ============================================================================
 
@@ -16,7 +37,7 @@ import { RACI_ROLES } from '../types/raci';
  * Base entity schema with common fields
  */
 export const BaseEntitySchema = z.object({
-  id: z.string().uuid(),
+  id: CuidSchema,
   createdAt: z.date(),
   updatedAt: z.date(),
 });
@@ -33,8 +54,8 @@ export const SoftDeletableEntitySchema = BaseEntitySchema.extend({
  * Auditable entity schema
  */
 export const AuditableEntitySchema = BaseEntitySchema.extend({
-  createdBy: z.string().uuid(),
-  updatedBy: z.string().uuid(),
+  createdBy: CuidSchema,
+  updatedBy: CuidSchema,
 });
 
 /**
@@ -192,19 +213,19 @@ export const TaskSchema = AuditableSoftDeletableEntitySchema.extend({
   actualHours: z.number().min(0).max(9999).nullable().optional(),
   startDate: z.date().nullable().optional(),
   endDate: z.date().nullable().optional(),
-  parentTaskId: z.string().uuid().nullable().optional(),
+  parentTaskId: CuidSchema.nullable().optional(),
   order: z.number().int().min(0).default(0),
   tags: z.array(z.string().min(1).max(50)).default([]),
-  matrixId: z.string().uuid(),
+  matrixId: CuidSchema,
 });
 
 /**
  * RACI assignment schema
  */
 export const RACIAssignmentSchema = AuditableEntitySchema.extend({
-  stakeholderId: z.string().uuid(),
-  taskId: z.string().uuid(),
-  matrixId: z.string().uuid(),
+  stakeholderId: CuidSchema,
+  taskId: CuidSchema,
+  matrixId: CuidSchema,
   role: RACIRoleSchema,
   notes: z.string().max(500).nullable().optional(),
   confidence: z.number().int().min(1).max(5).default(3),
@@ -244,7 +265,7 @@ export const MatrixSchema = AuditableSoftDeletableEntitySchema.extend({
   name: z.string().min(1).max(200).trim(),
   description: z.string().max(1000).nullable().optional(),
   template: MatrixTemplateSchema,
-  projectId: z.string().uuid(),
+  projectId: CuidSchema,
   version: z.number().int().min(1).default(1),
   isActive: z.boolean().default(true),
   settings: MatrixSettingsSchema,
@@ -281,7 +302,7 @@ export const ProjectSchema = AuditableSoftDeletableEntitySchema.extend({
   status: ProjectStatusSchema.default('planning'),
   startDate: z.date().nullable().optional(),
   endDate: z.date().nullable().optional(),
-  organizationId: z.string().uuid().nullable().optional(),
+  organizationId: CuidSchema.nullable().optional(),
   settings: ProjectSettingsSchema,
 });
 
@@ -290,11 +311,11 @@ export const ProjectSchema = AuditableSoftDeletableEntitySchema.extend({
  */
 export const CommentSchema = AuditableSoftDeletableEntitySchema.extend({
   content: z.string().min(1).max(2000).trim(),
-  taskId: z.string().uuid().nullable().optional(),
-  stakeholderId: z.string().uuid().nullable().optional(),
-  assignmentId: z.string().uuid().nullable().optional(),
-  parentCommentId: z.string().uuid().nullable().optional(),
-  mentions: z.array(z.string().uuid()).default([]),
+  taskId: CuidSchema.nullable().optional(),
+  stakeholderId: CuidSchema.nullable().optional(),
+  assignmentId: CuidSchema.nullable().optional(),
+  parentCommentId: CuidSchema.nullable().optional(),
+  mentions: z.array(CuidSchema).default([]),
   isResolved: z.boolean().default(false),
 });
 
@@ -326,7 +347,7 @@ export const UpdateStakeholderSchema = z.object({
   organization: z.string().max(200).nullable().optional(),
   notes: z.string().max(1000).nullable().optional(),
   color: z.string().regex(/^#[0-9A-F]{6}$/i, 'Must be valid hex color').optional(),
-  updatedBy: z.string().uuid(),
+  updatedBy: CuidSchema,
 }).refine(
   (data) => Object.keys(data).length > 1,
   { message: 'At least one field must be updated' }
@@ -363,10 +384,10 @@ export const UpdateTaskSchema = z.object({
   actualHours: z.number().min(0).max(9999).nullable().optional(),
   startDate: z.date().nullable().optional(),
   endDate: z.date().nullable().optional(),
-  parentTaskId: z.string().uuid().nullable().optional(),
+  parentTaskId: CuidSchema.nullable().optional(),
   order: z.number().int().min(0).optional(),
   tags: z.array(z.string().min(1).max(50)).optional(),
-  updatedBy: z.string().uuid(),
+  updatedBy: CuidSchema,
 }).refine(
   (data) => Object.keys(data).length > 1,
   { message: 'At least one field must be updated' }
@@ -379,6 +400,7 @@ export const CreateRACIAssignmentSchema = RACIAssignmentSchema.omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+  createdBy: true,
   updatedBy: true,
 });
 
@@ -389,7 +411,7 @@ export const UpdateRACIAssignmentSchema = z.object({
   role: RACIRoleSchema.optional(),
   notes: z.string().max(500).nullable().optional(),
   confidence: z.number().int().min(1).max(5).optional(),
-  updatedBy: z.string().uuid(),
+  updatedBy: CuidSchema,
 }).refine(
   (data) => Object.keys(data).length > 1,
   { message: 'At least one field must be updated' }
@@ -420,7 +442,7 @@ export const UpdateMatrixSchema = z.object({
   template: MatrixTemplateSchema.optional(),
   isActive: z.boolean().optional(),
   settings: MatrixSettingsSchema.partial().optional(),
-  updatedBy: z.string().uuid(),
+  updatedBy: CuidSchema,
 }).refine(
   (data) => Object.keys(data).length > 1,
   { message: 'At least one field must be updated' }
@@ -449,9 +471,9 @@ export const UpdateProjectSchema = z.object({
   status: ProjectStatusSchema.optional(),
   startDate: z.date().nullable().optional(),
   endDate: z.date().nullable().optional(),
-  organizationId: z.string().uuid().nullable().optional(),
+  organizationId: CuidSchema.nullable().optional(),
   settings: ProjectSettingsSchema.partial().optional(),
-  updatedBy: z.string().uuid(),
+  updatedBy: CuidSchema,
 }).refine(
   (data) => Object.keys(data).length > 1,
   { message: 'At least one field must be updated' }
@@ -478,7 +500,7 @@ export const CreateCommentSchema = CommentSchema.omit({
 export const UpdateCommentSchema = z.object({
   content: z.string().min(1).max(2000).trim().optional(),
   isResolved: z.boolean().optional(),
-  updatedBy: z.string().uuid(),
+  updatedBy: CuidSchema,
 }).refine(
   (data) => Object.keys(data).length > 1,
   { message: 'At least one field must be updated' }
@@ -500,7 +522,7 @@ export const BulkRACIAssignmentSchema = z.object({
  * Bulk task creation schema
  */
 export const BulkTaskCreationSchema = z.object({
-  matrixId: z.string().uuid(),
+  matrixId: CuidSchema,
   tasks: z.array(z.object({
     name: z.string().min(1).max(200).trim(),
     description: z.string().max(2000).nullable().optional(),
@@ -511,11 +533,11 @@ export const BulkTaskCreationSchema = z.object({
     actualHours: z.number().min(0).max(9999).nullable().optional(),
     startDate: z.date().nullable().optional(),
     endDate: z.date().nullable().optional(),
-    parentTaskId: z.string().uuid().nullable().optional(),
+    parentTaskId: CuidSchema.nullable().optional(),
     order: z.number().int().min(0).default(0),
     tags: z.array(z.string().min(1).max(50)).default([]),
   })).min(1).max(500),
-  createdBy: z.string().uuid(),
+  createdBy: CuidSchema,
 });
 
 /**
@@ -572,12 +594,12 @@ export const ExportOptionsSchema = z.object({
  * Validation issue schema
  */
 export const ValidationIssueSchema = z.object({
-  id: z.string().uuid(),
+  id: CuidSchema,
   ruleType: ValidationRuleTypeSchema,
   severity: ValidationSeveritySchema,
   message: z.string().min(1).max(500),
-  taskId: z.string().uuid().nullable().optional(),
-  stakeholderId: z.string().uuid().nullable().optional(),
+  taskId: CuidSchema.nullable().optional(),
+  stakeholderId: CuidSchema.nullable().optional(),
   suggestions: z.array(z.string().max(200)).default([]),
 });
 
@@ -598,7 +620,7 @@ export const ValidationSummarySchema = z.object({
  * Validation result schema
  */
 export const ValidationResultSchema = z.object({
-  matrixId: z.string().uuid(),
+  matrixId: CuidSchema,
   isValid: z.boolean(),
   validatedAt: z.date(),
   issues: z.array(ValidationIssueSchema),
@@ -654,8 +676,8 @@ export const PaginatedResponseSchema = <T extends z.ZodType>(itemSchema: T) =>
  * Cursor position schema
  */
 export const CursorPositionSchema = z.object({
-  taskId: z.string().uuid(),
-  stakeholderId: z.string().uuid(),
+  taskId: CuidSchema,
+  stakeholderId: CuidSchema,
   x: z.number(),
   y: z.number(),
 });
@@ -664,8 +686,8 @@ export const CursorPositionSchema = z.object({
  * Collaboration session schema
  */
 export const CollaborationSessionSchema = z.object({
-  sessionId: z.string().uuid(),
-  matrixId: z.string().uuid(),
+  sessionId: CuidSchema,
+  matrixId: CuidSchema,
   userId: z.string().uuid(),
   userName: z.string().min(1).max(100),
   cursorPosition: CursorPositionSchema.nullable(),
@@ -685,7 +707,7 @@ export const BaseWebSocketEventSchema = z.object({
   type: z.string(),
   timestamp: z.date(),
   userId: z.string().uuid(),
-  matrixId: z.string().uuid(),
+  matrixId: CuidSchema,
 });
 
 /**
@@ -728,7 +750,7 @@ export const UserJoinedEventSchema = BaseWebSocketEventSchema.extend({
  */
 export const UserLeftEventSchema = BaseWebSocketEventSchema.extend({
   type: z.literal('user_left'),
-  sessionId: z.string().uuid(),
+  sessionId: CuidSchema,
 });
 
 // ============================================================================
@@ -746,7 +768,12 @@ export const OptionalEmailSchema = z
   .transform((val) => val === '' ? null : val);
 
 /**
- * UUID array validation
+ * CUID array validation  
+ */
+export const CuidArraySchema = z.array(CuidSchema);
+
+/**
+ * UUID array validation (deprecated - use CuidArraySchema)
  */
 export const UUIDArraySchema = z.array(z.string().uuid());
 
