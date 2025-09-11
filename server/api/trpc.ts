@@ -184,7 +184,7 @@ const projectRouter = createTRPCRouter({
 
   createFromTemplate: protectedProcedure
     .input(z.object({
-      templateId: z.string().uuid(),
+      templateId: CuidSchema,
       name: z.string().min(1).max(200).trim(),
       description: z.string().max(2000).optional(),
       organizationId: z.string().optional(),
@@ -279,13 +279,13 @@ const projectRouter = createTRPCRouter({
 
   update: protectedProcedure
     .input(z.object({
-      id: z.string().uuid(),
+      id: CuidSchema,
       name: z.string().min(1).max(200).trim().optional(),
       description: z.string().max(2000).nullable().optional(),
       status: z.enum(['planning', 'active', 'completed', 'on_hold', 'cancelled']).optional(),
       startDate: z.date().nullable().optional(),
       endDate: z.date().nullable().optional(),
-      organizationId: z.string().uuid().nullable().optional(),
+      organizationId: CuidSchema.nullable().optional(),
     }))
     .mutation(async ({ input, ctx }): Promise<ProjectAPI.UpdateOutput> => {
       const { id, ...updateData } = input;
@@ -307,7 +307,7 @@ const projectRouter = createTRPCRouter({
 
   delete: protectedProcedure
     .input(z.object({
-      id: z.string().uuid(),
+      id: CuidSchema,
       force: z.boolean().optional(),
     }))
     .mutation(async ({ input, ctx }): Promise<ProjectAPI.DeleteOutput> => {
@@ -333,7 +333,7 @@ const matrixRouter = createTRPCRouter({
   list: protectedProcedure
     .input(
       PaginationParamsSchema.extend({
-        projectId: z.string().uuid(),
+        projectId: CuidSchema,
         search: z.string().optional(),
         template: z.string().optional(),
         isActive: z.boolean().optional(),
@@ -349,7 +349,7 @@ const matrixRouter = createTRPCRouter({
 
   get: protectedProcedure
     .input(z.object({
-      id: z.string().uuid(),
+      id: CuidSchema,
       includeDeleted: z.boolean().optional(),
     }))
     .query(async ({ input, ctx }): Promise<MatrixAPI.GetOutput> => {
@@ -372,7 +372,7 @@ const matrixRouter = createTRPCRouter({
 
   update: protectedProcedure
     .input(z.object({
-      id: z.string().uuid(),
+      id: CuidSchema,
       name: z.string().min(1).max(200).trim().optional(),
       description: z.string().max(1000).nullable().optional(),
       isActive: z.boolean().optional(),
@@ -387,7 +387,7 @@ const matrixRouter = createTRPCRouter({
 
   delete: protectedProcedure
     .input(z.object({
-      id: z.string().uuid(),
+      id: CuidSchema,
       force: z.boolean().optional(),
     }))
     .mutation(async ({ input, ctx }): Promise<MatrixAPI.DeleteOutput> => {
@@ -400,10 +400,10 @@ const matrixRouter = createTRPCRouter({
 
   clone: protectedProcedure
     .input(z.object({
-      id: z.string().uuid(),
+      id: CuidSchema,
       name: z.string().min(1).max(200),
       includeAssignments: z.boolean().optional(),
-      projectId: z.string().uuid().optional(),
+      projectId: CuidSchema.optional(),
     }))
     .mutation(async ({ input, ctx }): Promise<MatrixAPI.CloneOutput> => {
       // TODO: Implement matrix cloning
@@ -414,7 +414,7 @@ const matrixRouter = createTRPCRouter({
     }),
 
   validate: protectedProcedure
-    .input(z.object({ id: z.string().uuid() }))
+    .input(z.object({ id: CuidSchema }))
     .query(async ({ input, ctx }): Promise<MatrixAPI.ValidateOutput> => {
       // TODO: Implement matrix validation
       throw new TRPCError({
@@ -572,7 +572,7 @@ const taskRouter = createTRPCRouter({
     }),
 
   get: protectedProcedure
-    .input(z.object({ id: z.string().uuid() }))
+    .input(z.object({ id: CuidSchema }))
     .query(async ({ input, ctx }): Promise<TaskAPI.GetOutput> => {
       const task = await matrixRepository.findTaskById(input.id);
 
@@ -611,7 +611,7 @@ const taskRouter = createTRPCRouter({
 
   update: protectedProcedure
     .input(z.object({
-      id: z.string().uuid(),
+      id: CuidSchema,
       name: z.string().min(1).max(200).trim().optional(),
       description: z.string().max(2000).nullable().optional(),
       category: z.enum(['planning', 'development', 'testing', 'deployment', 'documentation', 'review', 'approval', 'maintenance', 'other']).optional(),
@@ -628,7 +628,7 @@ const taskRouter = createTRPCRouter({
 
   delete: protectedProcedure
     .input(z.object({
-      id: z.string().uuid(),
+      id: CuidSchema,
       force: z.boolean().optional(),
     }))
     .mutation(async ({ input, ctx }): Promise<TaskAPI.DeleteOutput> => {
@@ -645,7 +645,7 @@ const taskRouter = createTRPCRouter({
 
   bulkCreate: protectedProcedure
     .input(z.object({
-      matrixId: z.string().uuid(),
+      matrixId: CuidSchema,
       tasks: z.array(z.object({
         name: z.string().min(1).max(200).trim(),
         description: z.string().max(2000).nullable().optional(),
@@ -656,11 +656,11 @@ const taskRouter = createTRPCRouter({
         actualHours: z.number().min(0).max(9999).nullable().optional(),
         startDate: z.date().nullable().optional(),
         endDate: z.date().nullable().optional(),
-        parentTaskId: z.string().uuid().nullable().optional(),
+        parentTaskId: CuidSchema.nullable().optional(),
         order: z.number().int().min(0).default(0),
         tags: z.array(z.string().min(1).max(50)).default([]),
       })).min(1).max(500),
-      createdBy: z.string().uuid(),
+      createdBy: CuidSchema,
     }))
     .mutation(async ({ input, ctx }): Promise<TaskAPI.BulkCreateOutput> => {
       const { matrixId: projectId, tasks } = input;
@@ -688,8 +688,8 @@ const taskRouter = createTRPCRouter({
 
   reorder: protectedProcedure
     .input(z.object({
-      matrixId: z.string().uuid(),
-      taskIds: z.array(z.string().uuid()).min(1),
+      matrixId: CuidSchema,
+      taskIds: z.array(CuidSchema).min(1),
     }))
     .mutation(async ({ input, ctx }): Promise<TaskAPI.ReorderOutput> => {
       const { matrixId: projectId, taskIds } = input;
@@ -702,7 +702,7 @@ const taskRouter = createTRPCRouter({
 
   getCategories: publicProcedure
     .input(z.object({
-      matrixId: z.string().uuid().optional(),
+      matrixId: CuidSchema.optional(),
     }))
     .query(async ({ input, ctx }): Promise<TaskAPI.GetCategoriesOutput> => {
       // TODO: Return available task categories with counts
@@ -814,7 +814,7 @@ const stakeholderRouter = createTRPCRouter({
     }),
 
   get: protectedProcedure
-    .input(z.object({ id: z.string().uuid() }))
+    .input(z.object({ id: CuidSchema }))
     .query(async ({ input, ctx }): Promise<StakeholderAPI.GetOutput> => {
       const stakeholder = await matrixRepository.findStakeholderById(input.id);
 
@@ -845,7 +845,7 @@ const stakeholderRouter = createTRPCRouter({
     }),
 
   create: protectedProcedure
-    .input(CreateStakeholderSchema)
+    .input(CreateStakeholderSchema.extend({ projectId: CuidSchema }))
     .mutation(async ({ input, ctx }): Promise<StakeholderAPI.CreateOutput> => {
       const stakeholder = await matrixRepository.createStakeholder({
         name: input.name,
@@ -853,7 +853,7 @@ const stakeholderRouter = createTRPCRouter({
         role: input.role,
         department: input.department,
         color: input.color,
-        projectId: 'default-project', // TODO: Get from context or input
+        projectId: input.projectId,
         createdById: ctx.user.id,
       });
 
@@ -862,7 +862,7 @@ const stakeholderRouter = createTRPCRouter({
 
   update: protectedProcedure
     .input(z.object({
-      id: z.string().uuid(),
+      id: CuidSchema,
       name: z.string().min(1).max(100).trim().optional(),
       email: z.string().email().nullable().optional(),
       role: z.enum(['project_manager', 'team_lead', 'developer', 'analyst', 'designer', 'qa_engineer', 'architect', 'business_owner', 'consultant', 'other']).optional(),
@@ -878,9 +878,9 @@ const stakeholderRouter = createTRPCRouter({
 
   delete: protectedProcedure
     .input(z.object({
-      id: z.string().uuid(),
+      id: CuidSchema,
       force: z.boolean().optional(),
-      reassignTo: z.string().uuid().optional(),
+      reassignTo: CuidSchema.optional(),
     }))
     .mutation(async ({ input, ctx }): Promise<StakeholderAPI.DeleteOutput> => {
       const { id, force = false, reassignTo } = input;
@@ -1104,7 +1104,7 @@ const assignmentRouter = createTRPCRouter({
     }),
 
   getMatrix: protectedProcedure
-    .input(z.object({ matrixId: z.string().uuid() }))
+    .input(z.object({ matrixId: CuidSchema }))
     .query(async ({ input, ctx }): Promise<AssignmentAPI.GetMatrixAssignmentsOutput> => {
       // For this implementation, matrixId represents projectId
       const projectId = input.matrixId;
@@ -1130,7 +1130,7 @@ const assignmentRouter = createTRPCRouter({
 const validationRouter = createTRPCRouter({
   validateMatrix: protectedProcedure
     .input(z.object({
-      matrixId: z.string().uuid(),
+      matrixId: CuidSchema,
       includeWarnings: z.boolean().optional(),
     }))
     .query(async ({ input, ctx }): Promise<ValidationAPI.ValidateMatrixOutput> => {
@@ -1167,8 +1167,8 @@ const validationRouter = createTRPCRouter({
 
   validateAssignment: protectedProcedure
     .input(z.object({
-      taskId: z.string().uuid(),
-      stakeholderId: z.string().uuid(),
+      taskId: CuidSchema,
+      stakeholderId: CuidSchema,
       role: RACIRoleSchema,
     }))
     .query(async ({ input, ctx }): Promise<ValidationAPI.ValidateAssignmentOutput> => {
@@ -1250,9 +1250,9 @@ const commentRouter = createTRPCRouter({
   list: protectedProcedure
     .input(
       PaginationParamsSchema.extend({
-        taskId: z.string().uuid().optional(),
-        stakeholderId: z.string().uuid().optional(),
-        assignmentId: z.string().uuid().optional(),
+        taskId: CuidSchema.optional(),
+        stakeholderId: CuidSchema.optional(),
+        assignmentId: CuidSchema.optional(),
         isResolved: z.boolean().optional(),
       })
     )
@@ -1276,7 +1276,7 @@ const commentRouter = createTRPCRouter({
 
   update: protectedProcedure
     .input(z.object({
-      id: z.string().uuid(),
+      id: CuidSchema,
       content: z.string().min(1).max(2000).trim().optional(),
       isResolved: z.boolean().optional(),
     }))
@@ -1289,7 +1289,7 @@ const commentRouter = createTRPCRouter({
     }),
 
   delete: protectedProcedure
-    .input(z.object({ id: z.string().uuid() }))
+    .input(z.object({ id: CuidSchema }))
     .mutation(async ({ input, ctx }): Promise<CommentAPI.DeleteOutput> => {
       // TODO: Implement comment deletion
       throw new TRPCError({
@@ -1306,7 +1306,7 @@ const commentRouter = createTRPCRouter({
 const analyticsRouter = createTRPCRouter({
   getMatrixStats: protectedProcedure
     .input(z.object({
-      matrixId: z.string().uuid(),
+      matrixId: CuidSchema,
       dateRange: z.object({
         start: z.date(),
         end: z.date(),
@@ -1321,7 +1321,7 @@ const analyticsRouter = createTRPCRouter({
     }),
 
   getProjectStats: protectedProcedure
-    .input(z.object({ projectId: z.string().uuid() }))
+    .input(z.object({ projectId: CuidSchema }))
     .query(async ({ input, ctx }): Promise<AnalyticsAPI.GetProjectStatsOutput> => {
       // TODO: Implement project analytics
       throw new TRPCError({
@@ -1355,9 +1355,19 @@ export const appRouter = createTRPCRouter({
   audit: auditRouter,
   export: exportRouter,
 
-  // Health check
+  // Health check - support both query and mutation for flexibility
   health: publicProcedure
     .query(() => {
+      return {
+        status: 'ok',
+        timestamp: new Date(),
+        version: '1.0.0',
+      };
+    }),
+
+  // Health check mutation for POST requests
+  healthCheck: publicProcedure
+    .mutation(() => {
       return {
         status: 'ok',
         timestamp: new Date(),

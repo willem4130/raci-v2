@@ -8,30 +8,28 @@
 'use client';
 
 import React, { useState, useCallback, useRef } from 'react';
-import { api } from '../../lib/api';
-import {
-  ExportOptions,
-  ExportProgress,
-  ExportResult,
-  SCEXColors,
-} from '../../types/export';
-import {
-  PDFExportOptions,
-  PDFExportConfig,
-  defaultPDFConfig,
-} from '../../lib/export/pdf-styles';
+import { trpc } from '@/lib/trpc/client';
+import jsPDF from 'jspdf';
+
+// Extend jsPDF type to include autoTable
+declare module 'jspdf' {
+  interface jsPDF {
+    autoTable: (options: any) => jsPDF;
+    lastAutoTable: {
+      finalY: number;
+    };
+  }
+}
 
 // ============================================================================
 // Component Props & Types
 // ============================================================================
 
 interface PDFExportButtonProps {
-  /** Matrix ID to export */
-  matrixId: string;
+  /** Project ID to export */
+  projectId: string;
   /** Project name for display */
   projectName?: string;
-  /** Export options (optional, will use defaults) */
-  options?: Partial<PDFExportOptions>;
   /** Button variant */
   variant?: 'primary' | 'secondary' | 'outline';
   /** Button size */
@@ -41,7 +39,7 @@ interface PDFExportButtonProps {
   /** Disabled state */
   disabled?: boolean;
   /** Success callback */
-  onExportComplete?: (result: ExportResult) => void;
+  onExportComplete?: (fileName: string) => void;
   /** Error callback */
   onExportError?: (error: string) => void;
   /** Show advanced PDF options */
@@ -50,11 +48,10 @@ interface PDFExportButtonProps {
 
 interface PDFExportState {
   isExporting: boolean;
-  exportId: string | null;
-  progress: ExportProgress | null;
-  result: ExportResult | null;
+  progress: number;
+  message: string;
   error: string | null;
-  showPreview: boolean;
+  completed: boolean;
 }
 
 interface PDFConfigState {
@@ -71,10 +68,10 @@ interface PDFConfigState {
 // Default PDF Export Options
 // ============================================================================
 
-const defaultPDFExportOptions: any = {
-  orientation: 'landscape',
-  paperSize: 'A4',
-  quality: 'high',
+const defaultPDFExportOptions = {
+  orientation: 'landscape' as const,
+  paperSize: 'A4' as const,
+  quality: 'high' as const,
   includeTitle: true,
   includeLegend: true,
   includeSummary: false,
@@ -86,9 +83,8 @@ const defaultPDFExportOptions: any = {
 // ============================================================================
 
 export const PDFExportButton: React.FC<PDFExportButtonProps> = ({
-  matrixId,
+  projectId,
   projectName = 'RACI Matrix',
-  options = {},
   variant = 'primary',
   size = 'md',
   className = '',
@@ -103,11 +99,10 @@ export const PDFExportButton: React.FC<PDFExportButtonProps> = ({
 
   const [state, setState] = useState<PDFExportState>({
     isExporting: false,
-    exportId: null,
-    progress: null,
-    result: null,
+    progress: 0,
+    message: '',
     error: null,
-    showPreview: false,
+    completed: false,
   });
 
   const [showOptions, setShowOptions] = useState(false);
@@ -123,219 +118,263 @@ export const PDFExportButton: React.FC<PDFExportButtonProps> = ({
 
   const downloadLinkRef = useRef<HTMLAnchorElement>(null);
 
+  // Fetch data hooks
+  const { data: tasks } = trpc.task.list.useQuery({
+    matrixId: projectId,
+    page: 1,
+    limit: 1000,
+  });
+
+  const { data: stakeholders } = trpc.stakeholder.list.useQuery({
+    projectId,
+    page: 1,
+    limit: 1000,
+  });
+
+  const { data: assignments } = trpc.assignment.list.useQuery({
+    matrixId: projectId,
+    page: 1,
+    limit: 10000,
+  });
+
+  const { data: project } = trpc.project.get.useQuery({ id: projectId });
+
   // ==========================================================================
   // Export Logic
   // ==========================================================================
 
+  const createPDFFile = useCallback(async () => {
+    if (!tasks?.items || !stakeholders?.items || !assignments?.items) {
+      throw new Error('Required data not loaded');
+    }
+
+    // Dynamically import AutoTable plugin
+    const autoTable = await import('jspdf-autotable');
+    // Apply the plugin to jsPDF
+    if (autoTable.default) {
+      autoTable.default(jsPDF);
+    }
+
+    const doc = new jsPDF({
+      orientation: pdfConfig.orientation,
+      unit: 'mm',
+      format: 'a4'
+    });
+
+    // Colors for RACI roles
+    const colors = {
+      R: [66, 165, 245], // Blue
+      A: [244, 67, 54],  // Red
+      C: [76, 175, 80],  // Green
+      I: [255, 193, 7],  // Amber
+      header: [33, 150, 243], // Blue header
+    };
+
+    let yPosition = 20;
+
+    // Add title if enabled
+    if (pdfConfig.includeTitle) {
+      doc.setFontSize(20);
+      doc.setFont('helvetica', 'bold');
+      doc.text(projectName, 20, yPosition);
+      yPosition += 10;
+      
+      doc.setFontSize(12);
+      doc.setFont('helvetica', 'normal');
+      doc.text(`RACI Matrix - Generated on ${new Date().toLocaleDateString()}`, 20, yPosition);
+      yPosition += 15;
+      
+      if (project?.project?.description) {
+        doc.setFontSize(10);
+        doc.text(project.project.description, 20, yPosition, { maxWidth: 250 });
+        yPosition += 10;
+      }
+      yPosition += 5;
+    }
+
+    // Add legend if enabled
+    if (pdfConfig.includeLegend) {
+      doc.setFontSize(14);
+      doc.setFont('helvetica', 'bold');
+      doc.text('RACI Legend', 20, yPosition);
+      yPosition += 8;
+      
+      const legendItems = [
+        { role: 'R', description: 'Responsible - Does the work' },
+        { role: 'A', description: 'Accountable - Signs off on the work' },
+        { role: 'C', description: 'Consulted - Provides input' },
+        { role: 'I', description: 'Informed - Kept informed of progress' },
+      ];
+      
+      legendItems.forEach(item => {
+        const color = colors[item.role as 'R' | 'A' | 'C' | 'I'] as [number, number, number];
+        if (color) {
+          doc.setFillColor(color[0], color[1], color[2]);
+        }
+        doc.rect(20, yPosition - 3, 5, 4, 'F');
+        doc.setFontSize(10);
+        doc.setFont('helvetica', 'bold');
+        doc.text(item.role, 27, yPosition);
+        doc.setFont('helvetica', 'normal');
+        doc.text(item.description, 35, yPosition);
+        yPosition += 6;
+      });
+      yPosition += 10;
+    }
+
+    // Prepare table data
+    const headers = ['Task', 'Category', 'Priority', 'Status', ...stakeholders.items.map(s => s.name)];
+    const tableData = tasks.items.map(task => {
+      const row = [task.name, task.category || '', task.priority || '', task.status || ''];
+      
+      // Add RACI assignments for each stakeholder
+      stakeholders.items.forEach(stakeholder => {
+        const assignment = assignments.items.find(a => a.taskId === task.id && a.stakeholderId === stakeholder.id);
+        row.push(assignment ? assignment.role : '');
+      });
+      
+      return row;
+    });
+
+    // Add RACI matrix table
+    doc.autoTable({
+      startY: yPosition,
+      head: [headers],
+      body: tableData,
+      theme: 'grid',
+      styles: {
+        fontSize: 8,
+        cellPadding: 2,
+        halign: 'center',
+        valign: 'middle',
+      },
+      headStyles: {
+        fillColor: colors.header,
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+      },
+      columnStyles: {
+        0: { halign: 'left', cellWidth: 40 }, // Task name
+        1: { cellWidth: 20 }, // Category
+        2: { cellWidth: 20 }, // Priority
+        3: { cellWidth: 20 }, // Status
+      },
+      didParseCell: function(data: any) {
+        // Color RACI cells
+        if (data.row.index >= 0 && data.column.index >= 4) {
+          const cellValue = data.cell.text[0];
+          if (cellValue && colors[cellValue as keyof typeof colors]) {
+            data.cell.styles.fillColor = colors[cellValue as keyof typeof colors];
+            data.cell.styles.textColor = [255, 255, 255];
+            data.cell.styles.fontStyle = 'bold';
+          }
+        }
+      },
+      margin: { top: 20, right: 20, bottom: 20, left: 20 },
+    });
+
+    // Add summary if enabled
+    if (pdfConfig.includeSummary) {
+      const finalY = doc.lastAutoTable.finalY || yPosition + 100;
+      
+      doc.setFontSize(14);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Project Summary', 20, finalY + 20);
+      
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'normal');
+      const summaryText = [
+        `Total Tasks: ${tasks.items.length}`,
+        `Total Stakeholders: ${stakeholders.items.length}`,
+        `Total Assignments: ${assignments.items.length}`,
+        `Project Status: ${project?.project?.status || 'Unknown'}`,
+        `Export Date: ${new Date().toLocaleDateString()}`,
+      ];
+      
+      summaryText.forEach((text, index) => {
+        doc.text(text, 20, finalY + 30 + (index * 5));
+      });
+    }
+
+    // Add watermark if specified
+    if (pdfConfig.watermark) {
+      doc.setFontSize(50);
+      doc.setTextColor(200, 200, 200);
+      doc.text(pdfConfig.watermark, 105, 150, {
+        angle: 45,
+        align: 'center'
+      });
+    }
+
+    return doc;
+  }, [tasks, stakeholders, assignments, project, projectName, pdfConfig]);
+
   const startExport = useCallback(async () => {
     if (disabled || state.isExporting) return;
 
-    setState(prev => ({
-      ...prev,
-      isExporting: true,
-      exportId: null,
-      progress: null,
-      result: null,
-      error: null,
-    }));
-
     try {
-      // Prepare export options
-      const exportOptions: Partial<PDFExportOptions> = {
-        ...defaultPDFExportOptions,
-        ...options,
-        pdfConfig: {
-          ...defaultPDFConfig,
-          includeTitle: pdfConfig.includeTitle,
-          includeSummary: pdfConfig.includeSummary,
-          includeSignatures: pdfConfig.includeSignatures,
-          legendConfig: {
-            ...defaultPDFConfig.legendConfig,
-            includeRACILegend: pdfConfig.includeLegend,
-          },
-        },
-        orientation: pdfConfig.orientation,
-        quality: pdfConfig.quality,
-        watermark: pdfConfig.watermark || undefined,
-      };
-
-      // Generate a unique export ID
-      const exportId = `pdf_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-      setState(prev => ({ ...prev, exportId }));
-
-      // Simulate progress updates (in real implementation, this would come from the API)
-      const progressInterval = setInterval(() => {
-        setState(prev => {
-          if (!prev.progress) {
-            return {
-              ...prev,
-              progress: {
-                exportId,
-                status: 'processing' as const,
-                progress: 10,
-                currentStep: 'Initializing PDF generation...',
-                totalSteps: 6,
-                startedAt: new Date(),
-              },
-            };
-          }
-
-          const newProgress = Math.min(prev.progress.progress + 15, 90);
-          const steps = [
-            'Creating title page...',
-            'Generating RACI matrix...',
-            'Adding legend...',
-            'Rendering tables...',
-            'Applying formatting...',
-            'Finalizing PDF...',
-          ];
-          
-          const currentStepIndex = Math.floor(newProgress / 15);
-          const currentStep = steps[Math.min(currentStepIndex, steps.length - 1)] || 'Processing...';
-
-          return {
-            ...prev,
-            progress: {
-              ...prev.progress,
-              progress: newProgress,
-              currentStep,
-            },
-          };
-        });
-      }, 500);
-
-      // Simulate PDF generation (replace with actual API call)
-      setTimeout(async () => {
-        clearInterval(progressInterval);
-        
-        try {
-          // In a real implementation, this would call your PDF export API
-          // const result = await api.export.exportPDF.mutate({
-          //   matrixId,
-          //   options: exportOptions,
-          // });
-
-          // Mock successful result
-          const mockResult: ExportResult = {
-            exportId,
-            status: 'completed',
-            fileSize: 245760, // ~240KB
-            downloadUrl: '#', // This would be a real URL
-            fileName: `${projectName.replace(/[^a-zA-Z0-9]/g, '_')}_RACI_Matrix.pdf`,
-            format: 'pdf',
-            options: exportOptions as ExportOptions,
-            createdAt: new Date(),
-            expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
-            processingTime: 3200,
-          };
-
-          setState(prev => ({
-            ...prev,
-            isExporting: false,
-            result: mockResult,
-            progress: {
-              ...prev.progress!,
-              status: 'completed',
-              progress: 100,
-              currentStep: 'PDF export completed!',
-            },
-          }));
-
-          onExportComplete?.(mockResult);
-
-        } catch (error) {
-          clearInterval(progressInterval);
-          const errorMessage = error instanceof Error ? error.message : 'PDF export failed';
-          
-          setState(prev => ({
-            ...prev,
-            isExporting: false,
-            error: errorMessage,
-            progress: null,
-          }));
-
-          onExportError?.(errorMessage);
-        }
-      }, 3000); // Simulate 3-second processing time
-
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Failed to start PDF export';
       setState(prev => ({
         ...prev,
-        isExporting: false,
+        isExporting: true,
+        progress: 0,
+        message: 'Starting PDF export...',
+        error: null,
+        completed: false,
+      }));
+
+      setState(prev => ({ ...prev, progress: 25, message: 'Creating PDF document...' }));
+      
+      const doc = await createPDFFile();
+      
+      setState(prev => ({ ...prev, progress: 75, message: 'Generating file...' }));
+      
+      const fileName = `${projectName.replace(/[^a-zA-Z0-9]/g, '_')}_RACI_Matrix_${new Date().toISOString().split('T')[0]}.pdf`;
+      
+      setState(prev => ({ ...prev, progress: 90, message: 'Preparing download...' }));
+      
+      // Save the PDF
+      doc.save(fileName);
+      
+      setState(prev => ({ 
+        ...prev, 
+        progress: 100, 
+        message: 'PDF export completed successfully!',
+        completed: true,
+        isExporting: false 
+      }));
+      
+      onExportComplete?.(fileName);
+      
+      // Reset after delay
+      setTimeout(() => {
+        setState(prev => ({
+          ...prev,
+          progress: 0,
+          message: '',
+          completed: false,
+        }));
+      }, 3000);
+      
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'PDF export failed';
+      setState(prev => ({
+        ...prev,
         error: errorMessage,
+        isExporting: false,
+        progress: 0,
+        message: '',
       }));
       onExportError?.(errorMessage);
     }
-  }, [disabled, state.isExporting, options, matrixId, pdfConfig, projectName, onExportComplete, onExportError]);
-
-  const downloadFile = useCallback(() => {
-    if (state.result) {
-      // In a real implementation, this would trigger the actual download
-      // For now, we'll create a mock PDF blob and download it
-      
-      const mockPDFContent = `%PDF-1.4
-%Mock PDF content for ${projectName}
-1 0 obj
-<<
-/Type /Catalog
-/Pages 2 0 R
->>
-endobj
-
-2 0 obj
-<<
-/Type /Pages
-/Kids [3 0 R]
-/Count 1
->>
-endobj
-
-3 0 obj
-<<
-/Type /Page
-/Parent 2 0 R
-/MediaBox [0 0 612 792]
->>
-endobj
-
-xref
-0 4
-0000000000 65535 f 
-0000000015 65535 n 
-0000000068 65535 n 
-0000000125 65535 n 
-trailer
-<<
-/Size 4
-/Root 1 0 R
->>
-startxref
-195
-%%EOF`;
-
-      const blob = new Blob([mockPDFContent], { type: 'application/pdf' });
-      const url = window.URL.createObjectURL(blob);
-      
-      if (downloadLinkRef.current) {
-        downloadLinkRef.current.href = url;
-        downloadLinkRef.current.download = state.result.fileName;
-        downloadLinkRef.current.click();
-      }
-      
-      // Clean up
-      setTimeout(() => window.URL.revokeObjectURL(url), 1000);
-    }
-  }, [state.result, projectName]);
+  }, [disabled, state.isExporting, createPDFFile, projectName, onExportComplete, onExportError]);
 
   const resetState = useCallback(() => {
     setState({
       isExporting: false,
-      exportId: null,
-      progress: null,
-      result: null,
+      progress: 0,
+      message: '',
       error: null,
-      showPreview: false,
+      completed: false,
     });
   }, []);
 
@@ -411,7 +450,7 @@ startxref
   // ==========================================================================
 
   const renderProgressIndicator = () => {
-    if (!state.progress) return null;
+    if (!state.isExporting && !state.completed) return null;
 
     return (
       <div className="mt-4 p-4 bg-gray-50 rounded-lg">
@@ -420,26 +459,26 @@ startxref
             PDF Export Progress
           </span>
           <span className="text-sm text-gray-500">
-            {state.progress.progress}%
+            {state.progress}%
           </span>
         </div>
         
         <div className={progressBarStyles.container}>
           <div 
             className={`${progressBarStyles.bar} ${progressBarStyles.gradient}`}
-            style={{ width: `${state.progress.progress}%` }}
+            style={{ width: `${state.progress}%` }}
           />
         </div>
         
         <p className="mt-2 text-xs text-gray-600">
-          {state.progress.currentStep}
+          {state.message}
         </p>
       </div>
     );
   };
 
   const renderSuccessMessage = () => {
-    if (!state.result) return null;
+    if (!state.completed) return null;
 
     return (
       <div className="mt-4 p-4 bg-green-50 rounded-lg border border-green-200">
@@ -454,18 +493,12 @@ startxref
               PDF export completed successfully!
             </p>
             <p className="mt-1 text-sm text-green-700">
-              File: {state.result.fileName} ({(state.result.fileSize / 1024).toFixed(1)} KB)
+              The file has been downloaded to your computer.
             </p>
           </div>
         </div>
         
         <div className="mt-4 flex space-x-3">
-          <button
-            onClick={downloadFile}
-            className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors"
-          >
-            Download PDF
-          </button>
           <button
             onClick={resetState}
             className="bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 px-4 py-2 rounded-md text-sm font-medium transition-colors"
@@ -655,7 +688,7 @@ startxref
     <div className="pdf-export-component">
       <div className="flex items-center space-x-2">
         <button
-          onClick={state.result ? downloadFile : startExport}
+          onClick={startExport}
           disabled={disabled || state.isExporting}
           className={getButtonStyles()}
         >
@@ -666,14 +699,7 @@ startxref
             </svg>
           )}
           
-          {state.result ? (
-            <>
-              <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-              Download PDF
-            </>
-          ) : state.isExporting ? (
+          {state.isExporting ? (
             'Generating PDF...'
           ) : (
             <>
@@ -702,8 +728,8 @@ startxref
       <a ref={downloadLinkRef} style={{ display: 'none' }} />
 
       {/* Render status components */}
-      {state.isExporting && renderProgressIndicator()}
-      {state.result && renderSuccessMessage()}
+      {renderProgressIndicator()}
+      {renderSuccessMessage()}
       {state.error && renderErrorMessage()}
       {renderAdvancedOptions()}
     </div>

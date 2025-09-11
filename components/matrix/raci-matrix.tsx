@@ -1,24 +1,11 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useMemo } from 'react'
 import { trpc } from '@/lib/trpc/client'
+import { RaciValidator } from '@/lib/validation/raci-validator'
+import type { Task, Stakeholder, RaciAssignment } from '@prisma/client'
 
-interface Task {
-  id: string
-  name: string
-  description?: string
-  status: string
-  priority: string
-}
-
-interface Stakeholder {
-  id: string
-  name: string
-  role: string
-  department?: string
-  color?: string
-}
-
+// Type alias for the Assignment to match component usage
 interface Assignment {
   id: string
   taskId: string
@@ -34,10 +21,10 @@ interface RaciMatrixProps {
 }
 
 const RACI_ROLES = {
-  R: { label: 'Responsible', color: 'bg-scex-cyan-light text-scex-cyan-dark', description: 'Does the work' },
-  A: { label: 'Accountable', color: 'bg-scex-purple-light text-scex-purple-dark', description: 'Signs off' },
-  C: { label: 'Consulted', color: 'bg-yellow-100 text-yellow-800', description: 'Provides input' },
-  I: { label: 'Informed', color: 'bg-gray-100 text-gray-800', description: 'Kept informed' },
+  R: { label: 'Responsible', color: 'bg-scex-cyan-light text-scex-cyan-dark border-scex-cyan', description: 'Does the work' },
+  A: { label: 'Accountable', color: 'bg-scex-purple-light text-scex-purple-dark border-scex-purple', description: 'Signs off' },
+  C: { label: 'Consulted', color: 'bg-scex-orange-light text-scex-orange-dark border-scex-orange', description: 'Provides input' },
+  I: { label: 'Informed', color: 'bg-scex-green-light text-scex-green-dark border-scex-green', description: 'Kept informed' },
 } as const
 
 export default function RaciMatrix({ projectId, tasks, stakeholders, assignments }: RaciMatrixProps) {
@@ -46,6 +33,20 @@ export default function RaciMatrix({ projectId, tasks, stakeholders, assignments
   const [isMultiSelectMode, setIsMultiSelectMode] = useState(false)
   const [copiedCells, setCopiedCells] = useState<{ taskId: string; stakeholderId: string; role: 'R' | 'A' | 'C' | 'I' }[]>([])
   const [dragStart, setDragStart] = useState<{ taskId: string; stakeholderId: string } | null>(null)
+  const [validationErrors, setValidationErrors] = useState<string[]>([])
+
+  // Initialize validator and get validation results
+  const validator = useMemo(() => {
+    return new RaciValidator(tasks, stakeholders, assignments)
+  }, [tasks, stakeholders, assignments])
+
+  const validationResult = useMemo(() => {
+    return validator.validate()
+  }, [validator])
+
+  const validationSummary = useMemo(() => {
+    return validator.getValidationSummary()
+  }, [validator])
   
   const createAssignmentMutation = trpc.assignment.create.useMutation({
     onSuccess: () => {
@@ -271,20 +272,33 @@ export default function RaciMatrix({ projectId, tasks, stakeholders, assignments
     }
   }
 
-  // Handle role assignment
+  // Handle role assignment with validation
   const handleRoleAssign = (role: 'R' | 'A' | 'C' | 'I') => {
     if (!projectId) {
       console.error('Cannot assign role: missing projectId');
       return;
     }
 
+    // Clear previous validation errors
+    setValidationErrors([])
+
     // If we're in multi-select mode, apply to all selected cells
     if (isMultiSelectMode && selectedCells.size > 0) {
+      const validationErrors: string[] = []
+      
       Array.from(selectedCells).forEach(cellKey => {
         const parts = cellKey.split('-')
         if (parts.length !== 2) return
         const [taskId, stakeholderId] = parts
         if (!taskId || !stakeholderId) return
+        
+        // Validate the proposed assignment
+        const validation = validator.validateProposedAssignment(taskId, stakeholderId, role)
+        if (!validation.canAssign) {
+          validationErrors.push(...validation.errors.map(e => e.message))
+          return
+        }
+        
         const existingAssignment = getAssignment(taskId, stakeholderId)
         
         if (existingAssignment) {
@@ -313,10 +327,22 @@ export default function RaciMatrix({ projectId, tasks, stakeholders, assignments
         }
       })
       
+      // Set validation errors if any
+      if (validationErrors.length > 0) {
+        setValidationErrors(validationErrors)
+      }
+      
       // Clear selection after bulk assignment
       clearSelection()
       setIsMultiSelectMode(false)
     } else if (selectedCell) {
+      // Validate single cell assignment
+      const validation = validator.validateProposedAssignment(selectedCell.taskId, selectedCell.stakeholderId, role)
+      if (!validation.canAssign) {
+        setValidationErrors(validation.errors.map(e => e.message))
+        return
+      }
+      
       // Single cell assignment (existing behavior)
       const existingAssignment = getAssignment(selectedCell.taskId, selectedCell.stakeholderId)
       
@@ -371,6 +397,86 @@ export default function RaciMatrix({ projectId, tasks, stakeholders, assignments
 
   return (
     <div className="space-y-4">
+      {/* Validation Errors */}
+      {validationErrors.length > 0 && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+          <div className="flex items-start">
+            <div className="flex-shrink-0">
+              <svg className="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+              </svg>
+            </div>
+            <div className="ml-3">
+              <h3 className="text-sm font-medium text-red-800">Validation Error</h3>
+              <div className="mt-2 text-sm text-red-700">
+                <ul className="list-disc pl-5 space-y-1">
+                  {validationErrors.map((error, index) => (
+                    <li key={index}>{error}</li>
+                  ))}
+                </ul>
+              </div>
+              <div className="mt-3">
+                <button
+                  onClick={() => setValidationErrors([])}
+                  className="text-sm text-red-800 hover:text-red-900 font-medium"
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Validation Summary */}
+      {(validationResult.errors.length > 0 || validationResult.warnings.length > 0) && (
+        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+          <div className="flex items-start">
+            <div className="flex-shrink-0">
+              <svg className="h-5 w-5 text-yellow-400" viewBox="0 0 20 20" fill="currentColor">
+                <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+              </svg>
+            </div>
+            <div className="ml-3">
+              <h3 className="text-sm font-medium text-yellow-800">RACI Matrix Issues</h3>
+              <div className="mt-2 text-sm text-yellow-700">
+                <div className="flex items-center gap-4 mb-2">
+                  <span>Validation Score: <strong>{validationSummary.validationScore}%</strong></span>
+                  <span>Errors: <strong className="text-red-600">{validationResult.errors.length}</strong></span>
+                  <span>Warnings: <strong className="text-yellow-600">{validationResult.warnings.length}</strong></span>
+                </div>
+                {validationResult.errors.length > 0 && (
+                  <div className="mb-2">
+                    <strong className="text-red-700">Errors:</strong>
+                    <ul className="list-disc pl-5 mt-1">
+                      {validationResult.errors.slice(0, 3).map((error, index) => (
+                        <li key={index} className="text-red-600">{error.message}</li>
+                      ))}
+                      {validationResult.errors.length > 3 && (
+                        <li className="text-red-500">... and {validationResult.errors.length - 3} more errors</li>
+                      )}
+                    </ul>
+                  </div>
+                )}
+                {validationResult.warnings.length > 0 && (
+                  <div>
+                    <strong className="text-yellow-700">Warnings:</strong>
+                    <ul className="list-disc pl-5 mt-1">
+                      {validationResult.warnings.slice(0, 2).map((warning, index) => (
+                        <li key={index} className="text-yellow-600">{warning.message}</li>
+                      ))}
+                      {validationResult.warnings.length > 2 && (
+                        <li className="text-yellow-500">... and {validationResult.warnings.length - 2} more warnings</li>
+                      )}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* RACI Legend */}
       <div className="bg-gray-50 rounded-lg p-4">
         <h4 className="font-medium text-gray-900 mb-3">RACI Roles</h4>
@@ -496,11 +602,28 @@ export default function RaciMatrix({ projectId, tasks, stakeholders, assignments
               </tr>
             </thead>
             <tbody>
-              {tasks.map((task, taskIndex) => (
-                <tr key={task.id} className={taskIndex % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
-                  <td className="px-4 py-3 border-r border-gray-200">
-                    <div>
-                      <div className="font-medium text-gray-900 text-sm">{task.name}</div>
+              {tasks.map((task, taskIndex) => {
+                const taskValidation = validationResult.taskValidation[task.id]
+                const hasError = (taskValidation?.errors?.length ?? 0) > 0
+                const hasWarning = (taskValidation?.warnings?.length ?? 0) > 0
+                
+                return (
+                  <tr key={task.id} className={taskIndex % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
+                    <td className="px-4 py-3 border-r border-gray-200">
+                      <div className="relative">
+                        <div className="font-medium text-gray-900 text-sm flex items-center gap-2">
+                          {task.name}
+                          {hasError && (
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800" title={taskValidation?.errors?.map((e: any) => e.message).join('; ')}>
+                              Error
+                            </span>
+                          )}
+                          {!hasError && hasWarning && (
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800" title={taskValidation?.warnings?.map((w: any) => w.message).join('; ')}>
+                              Warning
+                            </span>
+                          )}
+                      </div>
                       {task.description && (
                         <div className="text-xs text-gray-500 mt-1 line-clamp-2">{task.description}</div>
                       )}
@@ -522,6 +645,11 @@ export default function RaciMatrix({ projectId, tasks, stakeholders, assignments
                           {task.status.replace('_', ' ')}
                         </span>
                       </div>
+                      {taskValidation && (
+                        <div className="text-xs text-gray-400 mt-1">
+                          A: {taskValidation.accountableCount || 0} | R: {taskValidation.responsibleCount || 0}
+                        </div>
+                      )}
                     </div>
                   </td>
                   {stakeholders.map((stakeholder) => {
@@ -531,26 +659,36 @@ export default function RaciMatrix({ projectId, tasks, stakeholders, assignments
                     
                     return (
                       <td key={stakeholder.id} className="px-3 py-3 text-center border-r border-gray-200">
-                        <button
-                          onClick={(e) => handleCellClick(task.id, stakeholder.id, e)}
-                          className={`w-10 h-10 rounded-md flex items-center justify-center text-sm font-medium transition-all relative ${
-                            assignment 
-                              ? `${RACI_ROLES[assignment.role].color} hover:opacity-80` 
-                              : 'bg-gray-100 hover:bg-gray-200 text-gray-400'
-                          } ${isSelected && !isMultiSelectMode ? 'ring-2 ring-scex-cyan' : ''} ${
-                            isMultiSelected ? 'ring-2 ring-scex-purple shadow-lg' : ''
-                          }`}
-                        >
-                          {assignment ? assignment.role : '+'}
-                          {isMultiSelected && (
-                            <div className="absolute -top-1 -right-1 w-3 h-3 bg-scex-purple rounded-full border-2 border-white"></div>
-                          )}
-                        </button>
+                        <div className="relative">
+                          <button
+                            onClick={(e) => handleCellClick(task.id, stakeholder.id, e)}
+                            className={`w-10 h-10 rounded-md flex items-center justify-center text-sm font-medium transition-all relative ${
+                              assignment 
+                                ? `${RACI_ROLES[assignment.role].color} hover:opacity-80` 
+                                : 'bg-gray-100 hover:bg-gray-200 text-gray-400'
+                            } ${isSelected && !isMultiSelectMode ? 'ring-2 ring-scex-cyan' : ''} ${
+                              isMultiSelected ? 'ring-2 ring-scex-purple shadow-lg' : ''
+                            } ${hasError ? 'ring-2 ring-red-500' : hasWarning ? 'ring-1 ring-yellow-400' : ''}`}
+                            title={hasError ? 'This assignment has validation errors' : hasWarning ? 'This assignment has validation warnings' : ''}
+                          >
+                            {assignment ? assignment.role : '+'}
+                            {isMultiSelected && (
+                              <div className="absolute -top-1 -right-1 w-3 h-3 bg-scex-purple rounded-full border-2 border-white"></div>
+                            )}
+                            {hasError && (
+                              <div className="absolute -top-1 -left-1 w-3 h-3 bg-red-500 rounded-full border-2 border-white" title="Validation Error"></div>
+                            )}
+                            {!hasError && hasWarning && (
+                              <div className="absolute -top-1 -left-1 w-3 h-3 bg-yellow-500 rounded-full border-2 border-white" title="Validation Warning"></div>
+                            )}
+                          </button>
+                        </div>
                       </td>
                     )
                   })}
                 </tr>
-              ))}
+                )
+              })}
             </tbody>
           </table>
         </div>
@@ -572,6 +710,10 @@ export default function RaciMatrix({ projectId, tasks, stakeholders, assignments
                 : 'Select a role for this task-stakeholder combination, or click the same role to remove the assignment.'
               }
             </p>
+            
+            <div className="text-xs text-gray-500 bg-gray-50 p-2 rounded mb-4">
+              <strong>RACI Rules:</strong> Each task must have exactly one Accountable (A) and at least one Responsible (R) person.
+            </div>
             
             <div className="grid grid-cols-2 gap-3 mb-6">
               {Object.entries(RACI_ROLES).map(([key, role]) => (

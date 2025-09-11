@@ -11,10 +11,20 @@ interface Task {
   priority: 'low' | 'medium' | 'high' | 'critical'
   status: 'not_started' | 'in_progress' | 'completed' | 'on_hold' | 'cancelled'
   dueDate?: Date | null
+  endDate?: Date | null
   order: number
-  projectId: string
+  projectId?: string
+  matrixId?: string
   createdAt: Date
   updatedAt: Date
+  // Additional optional fields from RACI types
+  estimatedHours?: number | null
+  actualHours?: number | null
+  startDate?: Date | null
+  parentTaskId?: string | null
+  tags?: readonly string[]
+  isDeleted?: boolean
+  deletedAt?: Date | null
 }
 
 interface TaskManagerProps {
@@ -25,9 +35,9 @@ export default function TaskManager({ projectId }: TaskManagerProps) {
   const [isAddingTask, setIsAddingTask] = useState(false)
   const [editingTask, setEditingTask] = useState<Task | null>(null)
   const [filter, setFilter] = useState({
-    category: [] as string[],
-    status: [] as string[],
-    priority: [] as string[],
+    category: [] as ('planning' | 'development' | 'testing' | 'deployment' | 'documentation' | 'review' | 'approval' | 'maintenance' | 'other')[],
+    status: [] as ('not_started' | 'in_progress' | 'completed' | 'on_hold' | 'cancelled')[],
+    priority: [] as ('low' | 'medium' | 'high' | 'critical')[],
     search: ''
   })
 
@@ -291,7 +301,7 @@ export default function TaskManager({ projectId }: TaskManagerProps) {
               })
             }
           }}
-          isLoading={createTaskMutation.isLoading || updateTaskMutation.isLoading}
+          isLoading={createTaskMutation.isPending || updateTaskMutation.isPending}
         />
       )}
     </div>

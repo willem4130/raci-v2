@@ -2,12 +2,17 @@
 
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
+import { useState } from 'react'
 import { trpc } from '@/lib/trpc/client'
 import RaciMatrix from '@/components/matrix/raci-matrix'
+import { CSVExportButton } from '@/components/export/csv-export-button'
+import { ExcelExportButton } from '@/components/export/excel-export-button'
+import { PDFExportButton } from '@/components/export/pdf-export-button'
 
 export default function ProjectDetailPage() {
   const params = useParams()
   const projectId = params.id as string
+  const [showExportMenu, setShowExportMenu] = useState(false)
 
   // Fetch project data
   const { data: project, isLoading, error } = trpc.project.get.useQuery({ 
@@ -35,7 +40,7 @@ export default function ProjectDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-8">
+      <div className="min-h-screen bg-scex-gradient-light p-8">
         <div className="max-w-6xl mx-auto">
           <div className="flex items-center justify-center py-16">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
@@ -48,7 +53,7 @@ export default function ProjectDetailPage() {
 
   if (error || !project) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-8">
+      <div className="min-h-screen bg-scex-gradient-light p-8">
         <div className="max-w-6xl mx-auto">
           <div className="text-center py-16">
             <div className="text-6xl text-gray-300 mb-4">❌</div>
@@ -67,11 +72,13 @@ export default function ProjectDetailPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-8">
+    <div className="min-h-screen bg-scex-gradient-light p-8">
       <div className="max-w-6xl mx-auto">
         <div className="flex justify-between items-center mb-8">
           <div>
-            <h1 className="text-4xl font-bold text-gray-900">{project.project.name}</h1>
+            <div className="bg-scex-gradient bg-clip-text text-transparent">
+              <h1 className="text-4xl font-bold">{project.project.name}</h1>
+            </div>
             <p className="text-gray-600 mt-2">{project.project.description || 'No description provided'}</p>
             <div className="flex items-center gap-4 mt-2 text-sm text-gray-500">
               <span>Created {new Date(project.project.createdAt).toLocaleDateString()}</span>
@@ -94,12 +101,94 @@ export default function ProjectDetailPage() {
             >
               ← Back to Projects
             </Link>
-            <button 
-              className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
-              disabled
-            >
-              Export Matrix (Coming Soon)
-            </button>
+            
+            {/* Export Menu */}
+            <div className="relative">
+              <button 
+                onClick={() => setShowExportMenu(!showExportMenu)}
+                className="px-6 py-2 bg-scex-gradient text-white rounded-lg hover:opacity-90 transition-all shadow-lg hover:shadow-xl flex items-center gap-2"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                Export Matrix
+                <svg className={`w-4 h-4 transition-transform ${showExportMenu ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+              
+              {/* Export Dropdown */}
+              {showExportMenu && (
+                <div className="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-xl border border-gray-200 z-10">
+                  <div className="p-4 space-y-3">
+                    <div className="text-sm font-medium text-gray-900 mb-3">Export Options</div>
+                    
+                    {/* CSV Export */}
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <div className="text-sm font-medium text-gray-700">CSV Format</div>
+                        <div className="text-xs text-gray-500">Spreadsheet data</div>
+                      </div>
+                      <CSVExportButton
+                        exportType="matrix"
+                        projectId={projectId}
+                        size="sm"
+                        variant="outline"
+                        onExportComplete={(fileName) => {
+                          console.log('CSV export completed:', fileName)
+                          setShowExportMenu(false)
+                        }}
+                        onExportError={(error) => {
+                          console.error('CSV export failed:', error)
+                        }}
+                      />
+                    </div>
+                    
+                    {/* Excel Export */}
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <div className="text-sm font-medium text-gray-700">Excel Format</div>
+                        <div className="text-xs text-gray-500">Formatted with colors</div>
+                      </div>
+                      <ExcelExportButton
+                        projectId={projectId}
+                        projectName={project?.project?.name}
+                        size="sm"
+                        variant="outline"
+                        onExportComplete={(fileName) => {
+                          console.log('Excel export completed:', fileName)
+                          setShowExportMenu(false)
+                        }}
+                        onExportError={(error) => {
+                          console.error('Excel export failed:', error)
+                        }}
+                      />
+                    </div>
+                    
+                    {/* PDF Export */}
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <div className="text-sm font-medium text-gray-700">PDF Format</div>
+                        <div className="text-xs text-gray-500">Report ready</div>
+                      </div>
+                      <PDFExportButton
+                        projectId={projectId}
+                        projectName={project?.project?.name}
+                        size="sm"
+                        variant="outline"
+                        onExportComplete={(fileName) => {
+                          console.log('PDF export completed:', fileName)
+                          setShowExportMenu(false)
+                        }}
+                        onExportError={(error) => {
+                          console.error('PDF export failed:', error)
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -207,25 +296,50 @@ export default function ProjectDetailPage() {
             {/* Quick Actions */}
             <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-6">
               <h3 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h3>
-              <div className="space-y-2">
+              <div className="space-y-3">
                 <button 
                   className="w-full px-4 py-2 text-left text-gray-600 hover:bg-gray-50 rounded-lg transition-colors text-sm"
                   disabled
                 >
                   📊 Load Template
                 </button>
-                <button 
-                  className="w-full px-4 py-2 text-left text-gray-600 hover:bg-gray-50 rounded-lg transition-colors text-sm"
-                  disabled
-                >
-                  📤 Export to Excel
-                </button>
-                <button 
-                  className="w-full px-4 py-2 text-left text-gray-600 hover:bg-gray-50 rounded-lg transition-colors text-sm"
-                  disabled
-                >
-                  📄 Export to PDF
-                </button>
+                
+                {/* Excel Export */}
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-700">📤 Export to Excel</span>
+                  <ExcelExportButton
+                    projectId={projectId}
+                    projectName={project?.project?.name}
+                    size="sm"
+                    variant="outline"
+                    className="ml-2"
+                  />
+                </div>
+                
+                {/* PDF Export */}
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-700">📄 Export to PDF</span>
+                  <PDFExportButton
+                    projectId={projectId}
+                    projectName={project?.project?.name}
+                    size="sm"
+                    variant="outline"
+                    className="ml-2"
+                  />
+                </div>
+                
+                {/* CSV Export */}
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-700">📊 Export to CSV</span>
+                  <CSVExportButton
+                    exportType="matrix"
+                    projectId={projectId}
+                    size="sm"
+                    variant="outline"
+                    className="ml-2"
+                  />
+                </div>
+                
                 <button 
                   className="w-full px-4 py-2 text-left text-gray-600 hover:bg-gray-50 rounded-lg transition-colors text-sm"
                   disabled

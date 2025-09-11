@@ -10,7 +10,8 @@ interface Stakeholder {
   role?: string | null
   department?: string | null
   team?: string | null
-  isActive: boolean
+  isActive?: boolean
+  isDeleted?: boolean
   color?: string | null
 }
 
@@ -160,7 +161,7 @@ export default function StakeholderManager({ projectId }: StakeholderManagerProp
               })
             }
           }}
-          isLoading={createStakeholderMutation.isLoading || updateStakeholderMutation.isLoading}
+          isLoading={createStakeholderMutation.isPending || updateStakeholderMutation.isPending}
         />
       )}
     </div>
@@ -192,7 +193,7 @@ function StakeholderCard({ stakeholder, onEdit, onDelete }: StakeholderCardProps
               <h4 className="text-sm font-medium text-gray-900 truncate">
                 {stakeholder.name}
               </h4>
-              {!stakeholder.isActive && (
+              {(stakeholder.isActive === false || stakeholder.isDeleted === true) && (
                 <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
                   Inactive
                 </span>

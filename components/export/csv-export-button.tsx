@@ -8,12 +8,8 @@
 'use client';
 
 import React, { useState, useCallback } from 'react';
-import type {
-  CSVExportOptions,
-  CSVExportResult,
-  CSVOperationStatus,
-} from '@/types/csv';
-import { createCSVExporter } from '@/lib/export/csv-exporter';
+import { trpc } from '@/lib/trpc/client';
+import Papa from 'papaparse';
 
 // ============================================================================
 // Component Props and Types
@@ -22,36 +18,30 @@ import { createCSVExporter } from '@/lib/export/csv-exporter';
 interface CSVExportButtonProps {
   /** Export type */
   exportType: 'matrix' | 'tasks' | 'stakeholders' | 'assignments';
-  /** Matrix ID for context */
-  matrixId: string;
+  /** Project/Matrix ID for context */
+  projectId: string;
   /** Button label */
   label?: string;
   /** Button variant */
   variant?: 'primary' | 'secondary' | 'outline';
   /** Button size */
   size?: 'sm' | 'md' | 'lg';
-  /** Default export options */
-  defaultOptions?: Partial<CSVExportOptions>;
   /** Custom CSS classes */
   className?: string;
   /** Disabled state */
   disabled?: boolean;
-  /** Show options dialog */
-  showOptionsDialog?: boolean;
   /** Auto-download on completion */
   autoDownload?: boolean;
   /** Callback when export starts */
   onExportStart?: () => void;
   /** Callback when export completes */
-  onExportComplete?: (result: CSVExportResult) => void;
+  onExportComplete?: (fileName: string) => void;
   /** Callback when export fails */
   onExportError?: (error: string) => void;
-  /** Progress callback */
-  onProgress?: (progress: number) => void;
 }
 
 interface ExportProgress {
-  status: CSVOperationStatus;
+  status: 'pending' | 'processing' | 'completed' | 'failed';
   progress: number;
   message: string;
 }
@@ -60,22 +50,16 @@ interface ExportProgress {
 // Default Export Options
 // ============================================================================
 
+interface CSVExportOptions {
+  includeHeaders: boolean;
+  delimiter: string;
+  dateFormat: string;
+}
+
 const DEFAULT_EXPORT_OPTIONS: CSVExportOptions = {
   includeHeaders: true,
   delimiter: ',',
-  lineEnding: '\n',
-  quoteStyle: 'minimal',
   dateFormat: 'YYYY-MM-DD',
-  includeMetadata: false,
-  includeAuditFields: false,
-  includeSoftDeleted: false,
-  fieldSelection: {
-    includeAll: true,
-    includedFields: [],
-    excludedFields: [],
-  },
-  filters: {},
-  sorting: [],
 };
 
 // ============================================================================
@@ -84,19 +68,16 @@ const DEFAULT_EXPORT_OPTIONS: CSVExportOptions = {
 
 export function CSVExportButton({
   exportType,
-  matrixId,
+  projectId,
   label,
   variant = 'primary',
   size = 'md',
-  defaultOptions = {},
   className = '',
   disabled = false,
-  showOptionsDialog = false,
   autoDownload = true,
   onExportStart,
   onExportComplete,
   onExportError,
-  onProgress,
 }: CSVExportButtonProps) {
   // State management
   const [isExporting, setIsExporting] = useState(false);
@@ -106,11 +87,7 @@ export function CSVExportButton({
     message: '',
   });
   const [showOptions, setShowOptions] = useState(false);
-  const [exportOptions, setExportOptions] = useState<CSVExportOptions>({
-    ...DEFAULT_EXPORT_OPTIONS,
-    ...defaultOptions,
-  });
-  const [lastExportResult, setLastExportResult] = useState<CSVExportResult | null>(null);
+  const [exportOptions, setExportOptions] = useState<CSVExportOptions>(DEFAULT_EXPORT_OPTIONS);
 
   // Get export label
   const getExportLabel = useCallback(() => {
@@ -126,6 +103,27 @@ export function CSVExportButton({
     return labels[exportType];
   }, [exportType, label]);
 
+  // Fetch data hooks
+  const { data: tasks } = trpc.task.list.useQuery({
+    matrixId: projectId,
+    page: 1,
+    limit: 1000,
+  });
+
+  const { data: stakeholders } = trpc.stakeholder.list.useQuery({
+    projectId,
+    page: 1,
+    limit: 1000,
+  });
+
+  const { data: assignments } = trpc.assignment.list.useQuery({
+    matrixId: projectId,
+    page: 1,
+    limit: 10000,
+  });
+
+  const { data: project } = trpc.project.get.useQuery({ id: projectId });
+
   // Handle export process
   const handleExport = useCallback(async () => {
     if (isExporting || disabled) return;
@@ -140,56 +138,60 @@ export function CSVExportButton({
 
       onExportStart?.();
 
-      // Create exporter with progress tracking
-      const exporter = createCSVExporter();
-      
-      exporter.onProgress((progress) => {
-        setExportProgress({
-          status: progress.status,
-          progress: progress.progress,
-          message: `${progress.phase}: ${progress.recordsProcessed}/${progress.totalRecords} records`,
-        });
-        onProgress?.(progress.progress);
+      // Progress simulation
+      setExportProgress({
+        status: 'processing',
+        progress: 25,
+        message: 'Fetching data...',
       });
 
       // Execute export based on type
-      let result: any;
+      let csvContent: string;
+      let fileName: string;
       
       switch (exportType) {
         case 'matrix':
-          // This would need to fetch matrix data from the API
-          result = await exportMatrix(exporter, matrixId, exportOptions);
+          const matrixResult = await exportMatrix();
+          csvContent = matrixResult.csvContent;
+          fileName = matrixResult.fileName;
           break;
         case 'tasks':
-          result = await exportTasks(exporter, matrixId, exportOptions);
+          const tasksResult = await exportTasks();
+          csvContent = tasksResult.csvContent;
+          fileName = tasksResult.fileName;
           break;
         case 'stakeholders':
-          result = await exportStakeholders(exporter, matrixId, exportOptions);
+          const stakeholdersResult = await exportStakeholders();
+          csvContent = stakeholdersResult.csvContent;
+          fileName = stakeholdersResult.fileName;
           break;
         case 'assignments':
-          result = await exportAssignments(exporter, matrixId, exportOptions);
+          const assignmentsResult = await exportAssignments();
+          csvContent = assignmentsResult.csvContent;
+          fileName = assignmentsResult.fileName;
           break;
         default:
           throw new Error(`Unsupported export type: ${exportType}`);
       }
 
-      if (!result.success || !result.data) {
-        throw new Error(result.error || 'Export failed');
+      setExportProgress({
+        status: 'processing',
+        progress: 75,
+        message: 'Generating CSV...',
+      });
+
+      // Auto-download if enabled
+      if (autoDownload) {
+        downloadCSV(csvContent, fileName);
       }
 
-      setLastExportResult(result.data);
       setExportProgress({
         status: 'completed',
         progress: 100,
         message: 'Export completed successfully',
       });
 
-      // Auto-download if enabled
-      if (autoDownload && result.data.csvContent) {
-        downloadCSV(result.data.csvContent, result.data.file.name);
-      }
-
-      onExportComplete?.(result.data);
+      onExportComplete?.(fileName);
 
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Export failed';
@@ -204,37 +206,146 @@ export function CSVExportButton({
       
       // Reset progress after delay
       setTimeout(() => {
-        if (!isExporting) {
-          setExportProgress({
-            status: 'pending',
-            progress: 0,
-            message: '',
-          });
-        }
+        setExportProgress({
+          status: 'pending',
+          progress: 0,
+          message: '',
+        });
       }, 3000);
     }
   }, [
     exportType,
-    matrixId,
-    exportOptions,
+    projectId,
     isExporting,
     disabled,
     autoDownload,
     onExportStart,
     onExportComplete,
     onExportError,
-    onProgress,
+    tasks,
+    stakeholders,
+    assignments,
+    project,
   ]);
 
-  // Handle options dialog
-  const handleShowOptions = useCallback(() => {
-    setShowOptions(true);
-  }, []);
+  // Export functions
+  const exportMatrix = useCallback(async () => {
+    if (!tasks?.items || !stakeholders?.items || !assignments?.items) {
+      throw new Error('Required data not loaded');
+    }
 
-  const handleOptionsChange = useCallback((newOptions: CSVExportOptions) => {
-    setExportOptions(newOptions);
-    setShowOptions(false);
-  }, []);
+    // Create RACI matrix format
+    const headers = ['Task', 'Category', 'Priority', 'Status', ...stakeholders.items.map(s => s.name)];
+    const rows = tasks.items.map(task => {
+      const row = [task.name, task.category || '', task.priority || '', task.status || ''];
+      
+      // Add RACI assignments for each stakeholder
+      stakeholders.items.forEach(stakeholder => {
+        const assignment = assignments.items.find(a => a.taskId === task.id && a.stakeholderId === stakeholder.id);
+        row.push(assignment ? assignment.role : '');
+      });
+      
+      return row;
+    });
+
+    const csvContent = Papa.unparse([headers, ...rows], {
+      delimiter: exportOptions.delimiter,
+    });
+
+    const projectName = project?.project?.name || 'RACI Matrix';
+    const fileName = `${projectName.replace(/[^a-zA-Z0-9]/g, '_')}_matrix_${new Date().toISOString().split('T')[0]}.csv`;
+
+    return { csvContent, fileName };
+  }, [tasks, stakeholders, assignments, project, exportOptions]);
+
+  const exportTasks = useCallback(async () => {
+    if (!tasks?.items) {
+      throw new Error('Tasks data not loaded');
+    }
+
+    const headers = ['ID', 'Name', 'Description', 'Category', 'Priority', 'Status', 'Created Date'];
+    const rows = tasks.items.map(task => [
+      task.id,
+      task.name,
+      task.description || '',
+      task.category || '',
+      task.priority || '',
+      task.status || '',
+      new Date(task.createdAt).toLocaleDateString()
+    ]);
+
+    const csvContent = Papa.unparse([headers, ...rows], {
+      delimiter: exportOptions.delimiter,
+    });
+
+    const projectName = project?.project?.name || 'RACI Matrix';
+    const fileName = `${projectName.replace(/[^a-zA-Z0-9]/g, '_')}_tasks_${new Date().toISOString().split('T')[0]}.csv`;
+
+    return { csvContent, fileName };
+  }, [tasks, project, exportOptions]);
+
+  const exportStakeholders = useCallback(async () => {
+    if (!stakeholders?.items) {
+      throw new Error('Stakeholders data not loaded');
+    }
+
+    const headers = ['ID', 'Name', 'Email', 'Role', 'Department', 'Active', 'Created Date'];
+    const rows = stakeholders.items.map(stakeholder => [
+      stakeholder.id,
+      stakeholder.name,
+      stakeholder.email || '',
+      stakeholder.role || '',
+      stakeholder.department || '',
+      (stakeholder as any).isActive ? 'Yes' : 'No',
+      new Date(stakeholder.createdAt).toLocaleDateString()
+    ]);
+
+    const csvContent = Papa.unparse([headers, ...rows], {
+      delimiter: exportOptions.delimiter,
+    });
+
+    const projectName = project?.project?.name || 'RACI Matrix';
+    const fileName = `${projectName.replace(/[^a-zA-Z0-9]/g, '_')}_stakeholders_${new Date().toISOString().split('T')[0]}.csv`;
+
+    return { csvContent, fileName };
+  }, [stakeholders, project, exportOptions]);
+
+  const exportAssignments = useCallback(async () => {
+    if (!assignments?.items || !tasks?.items || !stakeholders?.items) {
+      throw new Error('Required data not loaded');
+    }
+
+    const headers = ['Task ID', 'Task Name', 'Stakeholder ID', 'Stakeholder Name', 'RACI Role', 'Role Description', 'Created Date'];
+    const rows = assignments.items.map(assignment => {
+      const task = tasks.items.find(t => t.id === assignment.taskId);
+      const stakeholder = stakeholders.items.find(s => s.id === assignment.stakeholderId);
+      const roleDescriptions = {
+        'R': 'Responsible',
+        'A': 'Accountable',
+        'C': 'Consulted',
+        'I': 'Informed'
+      };
+      
+      return [
+        assignment.taskId,
+        task?.name || '',
+        assignment.stakeholderId,
+        stakeholder?.name || '',
+        assignment.role,
+        roleDescriptions[assignment.role as keyof typeof roleDescriptions] || '',
+        new Date(assignment.createdAt).toLocaleDateString()
+      ];
+    });
+
+    const csvContent = Papa.unparse([headers, ...rows], {
+      delimiter: exportOptions.delimiter,
+    });
+
+    const projectName = project?.project?.name || 'RACI Matrix';
+    const fileName = `${projectName.replace(/[^a-zA-Z0-9]/g, '_')}_assignments_${new Date().toISOString().split('T')[0]}.csv`;
+
+    return { csvContent, fileName };
+  }, [assignments, tasks, stakeholders, project, exportOptions]);
 
   // Download CSV content
   const downloadCSV = useCallback((csvContent: string, fileName: string) => {
@@ -252,12 +363,6 @@ export function CSVExportButton({
     URL.revokeObjectURL(url);
   }, []);
 
-  // Re-download last export
-  const handleRedownload = useCallback(() => {
-    if (lastExportResult && lastExportResult.csvContent) {
-      downloadCSV(lastExportResult.csvContent, lastExportResult.file.name);
-    }
-  }, [lastExportResult, downloadCSV]);
 
   // Get button styles
   const getButtonStyles = useCallback(() => {
@@ -296,7 +401,7 @@ export function CSVExportButton({
       {/* Main export button */}
       <div className="flex items-center space-x-2">
         <button
-          onClick={showOptionsDialog ? handleShowOptions : handleExport}
+          onClick={showOptions ? () => setShowOptions(false) : handleExport}
           disabled={disabled || isExporting}
           className={getButtonStyles()}
           aria-label={getExportLabel()}
@@ -341,42 +446,6 @@ export function CSVExportButton({
           )}
         </button>
 
-        {/* Options button */}
-        {showOptionsDialog && !isExporting && (
-          <button
-            onClick={handleExport}
-            disabled={disabled}
-            className={`${getButtonStyles()} !px-3`}
-            aria-label="Export with current options"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M9 5l7 7-7 7"
-              />
-            </svg>
-          </button>
-        )}
-
-        {/* Re-download button */}
-        {lastExportResult && !isExporting && (
-          <button
-            onClick={handleRedownload}
-            className="inline-flex items-center justify-center w-10 h-10 text-sm font-medium border border-input bg-background hover:bg-accent hover:text-accent-foreground rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            title="Download last export again"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-              />
-            </svg>
-          </button>
-        )}
       </div>
 
       {/* Progress indicator */}
@@ -412,215 +481,11 @@ export function CSVExportButton({
         </div>
       )}
 
-      {/* Export options dialog */}
-      {showOptions && (
-        <CSVExportOptionsDialog
-          currentOptions={exportOptions}
-          exportType={exportType}
-          onOptionsChange={handleOptionsChange}
-          onCancel={() => setShowOptions(false)}
-        />
-      )}
     </div>
   );
 }
 
-// ============================================================================
-// Export Options Dialog Component
-// ============================================================================
 
-interface CSVExportOptionsDialogProps {
-  currentOptions: CSVExportOptions;
-  exportType: string;
-  onOptionsChange: (options: CSVExportOptions) => void;
-  onCancel: () => void;
-}
-
-function CSVExportOptionsDialog({
-  currentOptions,
-  exportType,
-  onOptionsChange,
-  onCancel,
-}: CSVExportOptionsDialogProps) {
-  const [options, setOptions] = useState<CSVExportOptions>(currentOptions);
-
-  const handleSave = useCallback(() => {
-    onOptionsChange(options);
-  }, [options, onOptionsChange]);
-
-  const handleFieldChange = useCallback((field: keyof CSVExportOptions, value: any) => {
-    setOptions(prev => ({
-      ...prev,
-      [field]: value,
-    }));
-  }, []);
-
-  return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
-        <div className="p-6">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-semibold text-gray-900">
-              Export Options - {exportType}
-            </h2>
-            <button
-              onClick={onCancel}
-              className="text-gray-400 hover:text-gray-600"
-            >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-
-          <div className="space-y-6">
-            {/* Format Options */}
-            <div>
-              <h3 className="text-md font-medium text-gray-900 mb-3">Format Options</h3>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Delimiter
-                  </label>
-                  <select
-                    value={options.delimiter}
-                    onChange={(e) => handleFieldChange('delimiter', e.target.value)}
-                    className="w-full p-2 border border-gray-300 rounded-md"
-                  >
-                    <option value=",">Comma (,)</option>
-                    <option value=";">Semicolon (;)</option>
-                    <option value="\t">Tab</option>
-                    <option value="|">Pipe (|)</option>
-                  </select>
-                </div>
-                
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Quote Style
-                  </label>
-                  <select
-                    value={options.quoteStyle}
-                    onChange={(e) => handleFieldChange('quoteStyle', e.target.value as any)}
-                    className="w-full p-2 border border-gray-300 rounded-md"
-                  >
-                    <option value="minimal">Minimal</option>
-                    <option value="all">All Fields</option>
-                    <option value="non_numeric">Non-numeric</option>
-                    <option value="none">None</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            {/* Content Options */}
-            <div>
-              <h3 className="text-md font-medium text-gray-900 mb-3">Content Options</h3>
-              <div className="space-y-3">
-                <label className="flex items-center">
-                  <input
-                    type="checkbox"
-                    checked={options.includeHeaders}
-                    onChange={(e) => handleFieldChange('includeHeaders', e.target.checked)}
-                    className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                  />
-                  <span className="ml-2 text-sm text-gray-700">Include column headers</span>
-                </label>
-                
-                <label className="flex items-center">
-                  <input
-                    type="checkbox"
-                    checked={options.includeMetadata}
-                    onChange={(e) => handleFieldChange('includeMetadata', e.target.checked)}
-                    className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                  />
-                  <span className="ml-2 text-sm text-gray-700">Include metadata columns</span>
-                </label>
-                
-                <label className="flex items-center">
-                  <input
-                    type="checkbox"
-                    checked={options.includeAuditFields}
-                    onChange={(e) => handleFieldChange('includeAuditFields', e.target.checked)}
-                    className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                  />
-                  <span className="ml-2 text-sm text-gray-700">Include audit fields (created/updated)</span>
-                </label>
-                
-                <label className="flex items-center">
-                  <input
-                    type="checkbox"
-                    checked={options.includeSoftDeleted}
-                    onChange={(e) => handleFieldChange('includeSoftDeleted', e.target.checked)}
-                    className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                  />
-                  <span className="ml-2 text-sm text-gray-700">Include deleted records</span>
-                </label>
-              </div>
-            </div>
-
-            {/* Date Format */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Date Format
-              </label>
-              <select
-                value={options.dateFormat}
-                onChange={(e) => handleFieldChange('dateFormat', e.target.value)}
-                className="w-full p-2 border border-gray-300 rounded-md"
-              >
-                <option value="YYYY-MM-DD">YYYY-MM-DD</option>
-                <option value="MM/DD/YYYY">MM/DD/YYYY</option>
-                <option value="DD/MM/YYYY">DD/MM/YYYY</option>
-                <option value="YYYY-MM-DD HH:mm:ss">YYYY-MM-DD HH:mm:ss</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Action buttons */}
-          <div className="flex justify-end space-x-3 mt-8">
-            <button
-              onClick={onCancel}
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={handleSave}
-              className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-            >
-              Export with Options
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ============================================================================
-// Export Helper Functions (API Integration Placeholders)
-// ============================================================================
-
-async function exportMatrix(exporter: any, matrixId: string, options: CSVExportOptions) {
-  // This would integrate with your tRPC API to fetch matrix data
-  // For now, returning a mock response
-  throw new Error('Matrix export not yet implemented - requires API integration');
-}
-
-async function exportTasks(exporter: any, matrixId: string, options: CSVExportOptions) {
-  // This would integrate with your tRPC API to fetch tasks
-  throw new Error('Tasks export not yet implemented - requires API integration');
-}
-
-async function exportStakeholders(exporter: any, matrixId: string, options: CSVExportOptions) {
-  // This would integrate with your tRPC API to fetch stakeholders
-  throw new Error('Stakeholders export not yet implemented - requires API integration');
-}
-
-async function exportAssignments(exporter: any, matrixId: string, options: CSVExportOptions) {
-  // This would integrate with your tRPC API to fetch assignments
-  throw new Error('Assignments export not yet implemented - requires API integration');
-}
 
 // ============================================================================
 // Export Default

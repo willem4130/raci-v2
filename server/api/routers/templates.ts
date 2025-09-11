@@ -8,6 +8,7 @@
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
 import { createTRPCRouter, protectedProcedure, publicProcedure } from '../trpc-base';
+import { CuidSchema } from '../../../lib/validation/schemas';
 import {
   RaciTemplateSchema,
   CreateTemplateInputSchema,
@@ -501,6 +502,59 @@ const applyTemplateToProject = async (
 
 export const templatesRouter = createTRPCRouter({
   /**
+   * List all templates (alias for getTemplateGallery)
+   */
+  list: publicProcedure
+    .input(TemplateQuerySchema.optional())
+    .query(async ({ input }): Promise<TemplateGalleryResponse> => {
+      const queryInput = input || {};
+      const transformedInput = {
+        filters: {
+          category: queryInput.category ? [queryInput.category] : undefined,
+          tags: queryInput.tags || undefined,
+          complexity: undefined,
+          status: undefined,
+          isBuiltIn: undefined,
+          isPublic: undefined,
+          minRating: undefined,
+          search: queryInput.search || undefined
+        },
+        sortBy: queryInput.sortBy || 'name',
+        sortOrder: queryInput.sortOrder || 'desc',
+        page: queryInput.page || 1,
+        limit: queryInput.limit || 10
+      };
+      
+      return await getTemplatesWithFilters(transformedInput);
+    }),
+
+  /**
+   * Get all templates (alias for getTemplateGallery)
+   */
+  getAll: publicProcedure
+    .input(TemplateQuerySchema.optional())
+    .query(async ({ input }): Promise<TemplateGalleryResponse> => {
+      const queryInput = input || {};
+      const transformedInput = {
+        filters: {
+          category: queryInput.category ? [queryInput.category] : undefined,
+          tags: queryInput.tags || undefined,
+          complexity: undefined,
+          status: undefined,
+          isBuiltIn: undefined,
+          isPublic: undefined,
+          minRating: undefined,
+          search: queryInput.search || undefined
+        },
+        sortBy: queryInput.sortBy || 'name',
+        sortOrder: queryInput.sortOrder || 'desc',
+        page: queryInput.page || 1,
+        limit: queryInput.limit || 50 // Higher limit for "get all"
+      };
+      
+      return await getTemplatesWithFilters(transformedInput);
+    }),
+  /**
    * Get template gallery with filtering, sorting, and pagination
    */
   getTemplateGallery: publicProcedure
@@ -539,7 +593,7 @@ export const templatesRouter = createTRPCRouter({
    * Get template by ID
    */
   getTemplateById: publicProcedure
-    .input(z.object({ id: z.string().uuid() }))
+    .input(z.object({ id: CuidSchema }))
     .query(async ({ input }): Promise<RaciTemplate> => {
       const template = await getTemplateById(input.id);
       if (!template) {
@@ -555,7 +609,7 @@ export const templatesRouter = createTRPCRouter({
    * Get template preview with analysis
    */
   getTemplatePreview: publicProcedure
-    .input(z.object({ id: z.string().uuid() }))
+    .input(z.object({ id: CuidSchema }))
     .query(async ({ input }): Promise<TemplatePreview> => {
       const template = await getTemplateById(input.id);
       if (!template) {
@@ -650,7 +704,7 @@ export const templatesRouter = createTRPCRouter({
    */
   updateTemplate: protectedProcedure
     .input(z.object({
-      id: z.string().uuid(),
+      id: CuidSchema,
       updates: CreateTemplateInputSchema.partial()
     }))
     .mutation(async ({ input, ctx }): Promise<RaciTemplate> => {
@@ -711,7 +765,7 @@ export const templatesRouter = createTRPCRouter({
    * Delete template
    */
   deleteTemplate: protectedProcedure
-    .input(z.object({ id: z.string().uuid() }))
+    .input(z.object({ id: CuidSchema }))
     .mutation(async ({ input, ctx }): Promise<{ success: boolean }> => {
       const template = await getTemplateById(input.id);
       if (!template) {
@@ -746,7 +800,7 @@ export const templatesRouter = createTRPCRouter({
    */
   applyTemplate: protectedProcedure
     .input(z.object({
-      templateId: z.string().uuid(),
+      templateId: CuidSchema,
       customization: z.object({
         projectName: z.string().min(1).max(200),
         projectDescription: z.string().optional(),
@@ -811,7 +865,7 @@ export const templatesRouter = createTRPCRouter({
    */
   rateTemplate: protectedProcedure
     .input(z.object({
-      templateId: z.string().uuid(),
+      templateId: CuidSchema,
       rating: z.number().min(1).max(5),
       review: z.string().optional()
     }))
@@ -841,7 +895,7 @@ export const templatesRouter = createTRPCRouter({
    */
   getTemplateAnalytics: protectedProcedure
     .input(z.object({
-      templateId: z.string().uuid(),
+      templateId: CuidSchema,
       period: z.enum(['day', 'week', 'month', 'year']).default('month')
     }))
     .query(async ({ input, ctx }): Promise<TemplateAnalytics> => {

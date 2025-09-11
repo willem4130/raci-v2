@@ -5,7 +5,8 @@
  * SCEX brand colors, professional formatting, and full feature support.
  */
 
-import * as ExcelJS from 'exceljs';
+// ExcelJS will be dynamically imported to avoid webpack bundling issues
+type ExcelJS = typeof import('exceljs');
 import {
   ExportOptions,
   ExportMatrixData,
@@ -44,19 +45,32 @@ import {
  * Professional Excel exporter with full TypeScript type safety
  */
 export class ExcelExporter {
-  private workbook: ExcelJS.Workbook;
+  private workbook: any; // Will be ExcelJS.Workbook after dynamic import
+  private ExcelJS: any; // Will hold the ExcelJS module
   private progressCallback?: (progress: ExportProgress) => void;
   private currentStep = 0;
   private totalSteps = 0;
   private exportId: string;
+  private initialized = false;
 
   constructor(exportId: string, progressCallback?: (progress: ExportProgress) => void) {
-    this.workbook = new ExcelJS.Workbook();
     this.progressCallback = progressCallback;
     this.exportId = exportId;
+  }
+
+  /**
+   * Initialize ExcelJS and workbook (must be called before use)
+   */
+  private async initialize(): Promise<void> {
+    if (this.initialized) return;
+    
+    // Dynamic import to avoid webpack bundling issues
+    this.ExcelJS = await import('exceljs');
+    this.workbook = new this.ExcelJS.Workbook();
     
     // Set workbook properties
     this.setupWorkbookProperties();
+    this.initialized = true;
   }
 
   // ==========================================================================
@@ -68,6 +82,9 @@ export class ExcelExporter {
    */
   async exportMatrix(data: ExportMatrixData, options: ExportOptions): Promise<Buffer> {
     try {
+      // Initialize ExcelJS
+      await this.initialize();
+      
       // Validate data first
       if (!validateExportData(data)) {
         throw new Error('Invalid export data structure');
@@ -443,7 +460,7 @@ export class ExcelExporter {
   /**
    * Add matrix title row
    */
-  private async addMatrixTitle(worksheet: ExcelJS.Worksheet, projectName: string): Promise<void> {
+  private async addMatrixTitle(worksheet: any, projectName: string): Promise<void> {
     worksheet.getCell('A1').value = `RACI Matrix - ${projectName}`;
     worksheet.getCell('A1').style = titleStyle as any;
     worksheet.mergeCells('A1:Z1'); // Merge across many columns
@@ -452,7 +469,7 @@ export class ExcelExporter {
   /**
    * Add matrix headers
    */
-  private async addMatrixHeaders(worksheet: ExcelJS.Worksheet, stakeholders: ExportMatrixData['stakeholders']): Promise<void> {
+  private async addMatrixHeaders(worksheet: any, stakeholders: ExportMatrixData['stakeholders']): Promise<void> {
     const headers = ['Task', 'Category', 'Priority', 'Status', ...stakeholders.map(s => s.name)];
     
     headers.forEach((header, index) => {
@@ -466,7 +483,7 @@ export class ExcelExporter {
    * Add matrix task rows with assignments
    */
   private async addMatrixRows(
-    worksheet: ExcelJS.Worksheet, 
+    worksheet: any, 
     tasks: ExportMatrixData['tasks'],
     stakeholders: ExportMatrixData['stakeholders'],
     assignments: ExportMatrixData['assignments']
@@ -511,7 +528,7 @@ export class ExcelExporter {
    * Apply comprehensive formatting to matrix worksheet
    */
   private async formatMatrixWorksheet(
-    worksheet: ExcelJS.Worksheet, 
+    worksheet: any, 
     data: ExportMatrixData, 
     options: ExportOptions
   ): Promise<void> {
