@@ -7,7 +7,7 @@
 
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
-import { createTRPCRouter, protectedProcedure } from '../trpc';
+import { createTRPCRouter, protectedProcedure } from '../trpc-base';
 import {
   ExportOptionsSchema,
   ExportRequestSchema,
@@ -92,16 +92,17 @@ const transformToExportData = async (matrixId: string): Promise<ExportMatrixData
     const matrixData = await matrixRepository.getFullMatrix(matrixId);
     
     // Transform project data
+    const matrixWithProject = matrixData as any;
     const project = {
       id: matrixId,
-      name: matrixData.project?.name || 'Unnamed Project',
-      description: matrixData.project?.description || undefined,
-      status: (matrixData.project?.status as any) || 'active',
-      startDate: matrixData.project?.startDate || undefined,
-      endDate: matrixData.project?.endDate || undefined,
-      organizationId: matrixData.project?.organizationId || undefined,
-      createdAt: matrixData.project?.createdAt || new Date(),
-      updatedAt: matrixData.project?.updatedAt || new Date(),
+      name: matrixWithProject.project?.name || 'Unnamed Project',
+      description: matrixWithProject.project?.description || undefined,
+      status: (matrixWithProject.project?.status as any) || 'active',
+      startDate: matrixWithProject.project?.startDate || undefined,
+      endDate: matrixWithProject.project?.endDate || undefined,
+      organizationId: matrixWithProject.project?.organizationId || undefined,
+      createdAt: matrixWithProject.project?.createdAt || new Date(),
+      updatedAt: matrixWithProject.project?.updatedAt || new Date(),
       totalTasks: matrixData.tasks.length,
       totalStakeholders: matrixData.stakeholders.length,
       totalAssignments: matrixData.assignments.length,
@@ -110,23 +111,26 @@ const transformToExportData = async (matrixId: string): Promise<ExportMatrixData
     };
 
     // Transform tasks
-    const tasks = matrixData.tasks.map(task => ({
-      id: task.id,
-      name: task.name,
-      description: task.description || undefined,
-      category: task.category || undefined,
-      priority: (task.priority as any) || 'medium',
-      status: (task.status as any) || 'not_started',
-      estimatedHours: task.estimatedHours || undefined,
-      actualHours: task.actualHours || undefined,
-      startDate: task.startDate || undefined,
-      endDate: task.endDate || undefined,
-      dueDate: task.dueDate || undefined,
-      order: task.order || 0,
-      tags: task.tags || [],
-      createdAt: task.createdAt,
-      updatedAt: task.updatedAt,
-    }));
+    const tasks = matrixData.tasks.map(task => {
+      const taskAny = task as any;
+      return {
+        id: task.id,
+        name: task.name,
+        description: task.description || undefined,
+        category: task.category || undefined,
+        priority: (task.priority as any) || 'medium',
+        status: (task.status as any) || 'not_started',
+        estimatedHours: taskAny.estimatedHours || undefined,
+        actualHours: taskAny.actualHours || undefined,
+        startDate: taskAny.startDate || undefined,
+        endDate: taskAny.endDate || undefined,
+        dueDate: taskAny.dueDate || undefined,
+        order: task.order || 0,
+        tags: taskAny.tags || [],
+        createdAt: task.createdAt,
+        updatedAt: task.updatedAt,
+      };
+    });
 
     // Transform stakeholders
     const stakeholders = matrixData.stakeholders.map(stakeholder => ({
@@ -144,16 +148,19 @@ const transformToExportData = async (matrixId: string): Promise<ExportMatrixData
     }));
 
     // Transform assignments
-    const assignments = matrixData.assignments.map(assignment => ({
-      id: assignment.id,
-      taskId: assignment.taskId,
-      stakeholderId: assignment.stakeholderId,
-      role: assignment.role as 'R' | 'A' | 'C' | 'I',
-      notes: assignment.notes || undefined,
-      confidence: assignment.confidence || undefined,
-      createdAt: assignment.createdAt,
-      updatedAt: assignment.updatedAt,
-    }));
+    const assignments = matrixData.assignments.map(assignment => {
+      const assignmentAny = assignment as any;
+      return {
+        id: assignment.id,
+        taskId: assignment.taskId,
+        stakeholderId: assignment.stakeholderId,
+        role: assignment.role as 'R' | 'A' | 'C' | 'I',
+        notes: assignmentAny.notes || undefined,
+        confidence: assignmentAny.confidence || undefined,
+        createdAt: assignment.createdAt,
+        updatedAt: assignment.updatedAt,
+      };
+    });
 
     // Get validation results if available
     const validationResults = await matrixRepository.validateAccountabilityRules(matrixId);
@@ -176,16 +183,17 @@ const transformToExportData = async (matrixId: string): Promise<ExportMatrixData
     const workloadAnalysis = await Promise.all(
       stakeholders.map(async stakeholder => {
         const workload = await assignmentRepository.getStakeholderWorkload(stakeholder.id);
+        const workloadAny = workload as any;
         return {
           stakeholderId: stakeholder.id,
           stakeholderName: stakeholder.name,
-          totalTasks: workload?.totalTasks || 0,
-          responsibleTasks: workload?.responsibleTasks || 0,
-          accountableTasks: workload?.accountableTasks || 0,
-          consultedTasks: workload?.consultedTasks || 0,
-          informedTasks: workload?.informedTasks || 0,
-          workloadScore: workload?.workloadScore || 0,
-          isOverallocated: (workload?.workloadScore || 0) > 15,
+          totalTasks: workloadAny?.totalTasks || 0,
+          responsibleTasks: workloadAny?.responsibleTasks || 0,
+          accountableTasks: workloadAny?.accountableTasks || 0,
+          consultedTasks: workloadAny?.consultedTasks || 0,
+          informedTasks: workloadAny?.informedTasks || 0,
+          workloadScore: workloadAny?.workloadScore || 0,
+          isOverallocated: (workloadAny?.workloadScore || 0) > 15,
         };
       })
     );

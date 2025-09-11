@@ -6,14 +6,15 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useTemplateGallery } from '@/hooks/use-templates';
 
 export default function TestTemplatesPage() {
   const [testResults, setTestResults] = useState<string[]>([]);
+  const [lastProcessedCount, setLastProcessedCount] = useState<number>(-1);
   
   const {
-    data: galleryData,
+    templates: galleryData,
     isLoading,
     error,
     refetch
@@ -22,25 +23,45 @@ export default function TestTemplatesPage() {
     limit: 10,
   });
 
-  const addTestResult = (message: string) => {
+  const addTestResult = useCallback((message: string) => {
     setTestResults(prev => [...prev, `${new Date().toLocaleTimeString()}: ${message}`]);
-  };
+  }, []);
 
   useEffect(() => {
+    console.log('Debug - useEffect triggered:', { 
+      isLoading, 
+      error: error?.message, 
+      galleryDataLength: galleryData?.length, 
+      galleryData,
+      lastProcessedCount 
+    });
+    
     if (isLoading) {
-      addTestResult('Loading templates...');
+      if (lastProcessedCount !== -2) {
+        addTestResult('Loading templates...');
+        setLastProcessedCount(-2);
+      }
     } else if (error) {
-      addTestResult(`Error: ${error.message}`);
-    } else if (galleryData) {
-      addTestResult(`Successfully loaded ${galleryData.templates.length} templates`);
-      galleryData.templates.forEach(template => {
+      if (lastProcessedCount !== -3) {
+        addTestResult(`Error: ${error.message}`);
+        console.error('Template loading error:', error);
+        setLastProcessedCount(-3);
+      }
+    } else if (galleryData && galleryData.length !== lastProcessedCount) {
+      addTestResult(`Successfully loaded ${galleryData.length} templates`);
+      console.log('Templates loaded successfully:', galleryData);
+      galleryData.forEach((template: any) => {
         addTestResult(`- Template: ${template.name} (${template.category})`);
       });
+      setLastProcessedCount(galleryData.length);
+    } else if (galleryData) {
+      console.log('Gallery data exists but no length change:', galleryData);
     }
-  }, [galleryData, isLoading, error]);
+  }, [galleryData, isLoading, error, addTestResult, lastProcessedCount]);
 
   const handleRefresh = () => {
     setTestResults([]);
+    setLastProcessedCount(-1);
     refetch();
   };
 
@@ -75,7 +96,7 @@ export default function TestTemplatesPage() {
             <div>
               <h2 className="text-lg font-semibold mb-2">API Response</h2>
               <div className="bg-gray-100 p-4 rounded-lg">
-                <pre className="text-sm overflow-x-auto">
+                <pre className="text-sm text-black overflow-x-auto">
                   {JSON.stringify(galleryData, null, 2)}
                 </pre>
               </div>
@@ -100,7 +121,7 @@ export default function TestTemplatesPage() {
               <div>
                 <h2 className="text-lg font-semibold mb-2 text-red-600">Error Details</h2>
                 <div className="bg-red-50 border border-red-200 p-4 rounded-lg">
-                  <pre className="text-sm text-red-700">
+                  <pre className="text-sm text-black">
                     {JSON.stringify(error, null, 2)}
                   </pre>
                 </div>
@@ -123,7 +144,7 @@ export default function TestTemplatesPage() {
             <div className="space-y-2 text-sm">
               <div className="flex items-center gap-2">
                 <div className={`w-3 h-3 rounded-full ${
-                  galleryData && galleryData.templates.length > 0 ? 'bg-green-500' : 'bg-red-500'
+                  galleryData && galleryData.length > 0 ? 'bg-green-500' : 'bg-red-500'
                 }`} />
                 <span>Templates load correctly</span>
               </div>

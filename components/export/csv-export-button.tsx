@@ -153,7 +153,7 @@ export function CSVExportButton({
       });
 
       // Execute export based on type
-      let result;
+      let result: any;
       
       switch (exportType) {
         case 'matrix':

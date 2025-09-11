@@ -106,7 +106,7 @@ export class ExcelExporter {
 
       // Generate buffer
       this.updateProgress('Generating file...', 95);
-      const buffer = await this.workbook.xlsx.writeBuffer() as Buffer;
+      const buffer = await this.workbook.xlsx.writeBuffer() as unknown as Buffer;
       
       this.updateProgress('Export completed', 100);
       return buffer;
@@ -137,7 +137,7 @@ export class ExcelExporter {
 
     // Setup columns
     const columns = this.setupMatrixColumns(data.stakeholders);
-    worksheet.columns = columns;
+    worksheet.columns = columns as any;
 
     // Add title row
     await this.addMatrixTitle(worksheet, data.project.name);
@@ -180,7 +180,7 @@ export class ExcelExporter {
     // Project Information Section
     let row = 1;
     worksheet.getCell(`A${row}`).value = 'PROJECT INFORMATION';
-    worksheet.getCell(`A${row}`).style = titleStyle;
+    worksheet.getCell(`A${row}`).style = titleStyle as any;
     worksheet.mergeCells(`A${row}:B${row}`);
     row += 2;
 
@@ -196,16 +196,16 @@ export class ExcelExporter {
 
     for (const field of projectFields) {
       worksheet.getCell(`A${row}`).value = field.label;
-      worksheet.getCell(`A${row}`).style = { ...dataCellStyle, font: { ...dataCellStyle.font, bold: true } };
+      worksheet.getCell(`A${row}`).style = { ...dataCellStyle, font: { ...dataCellStyle.font, bold: true } } as any;
       worksheet.getCell(`B${row}`).value = field.value;
-      worksheet.getCell(`B${row}`).style = dataCellStyle;
+      worksheet.getCell(`B${row}`).style = dataCellStyle as any;
       row++;
     }
 
     // Statistics Section
     row += 2;
     worksheet.getCell(`A${row}`).value = 'STATISTICS';
-    worksheet.getCell(`A${row}`).style = titleStyle;
+    worksheet.getCell(`A${row}`).style = titleStyle as any;
     worksheet.mergeCells(`A${row}:B${row}`);
     row += 2;
 
@@ -218,9 +218,9 @@ export class ExcelExporter {
 
     for (const field of statsFields) {
       worksheet.getCell(`A${row}`).value = field.label;
-      worksheet.getCell(`A${row}`).style = { ...dataCellStyle, font: { ...dataCellStyle.font, bold: true } };
+      worksheet.getCell(`A${row}`).style = { ...dataCellStyle, font: { ...dataCellStyle.font, bold: true } } as any;
       worksheet.getCell(`B${row}`).value = field.value;
-      worksheet.getCell(`B${row}`).style = typeof field.value === 'number' ? numberCellStyle : dataCellStyle;
+      worksheet.getCell(`B${row}`).style = typeof field.value === 'number' ? numberCellStyle as any : dataCellStyle as any;
       row++;
     }
 
@@ -239,7 +239,7 @@ export class ExcelExporter {
 
     // Title
     worksheet.getCell('A1').value = 'VALIDATION RESULTS';
-    worksheet.getCell('A1').style = titleStyle;
+    worksheet.getCell('A1').style = titleStyle as any;
     worksheet.mergeCells('A1:D1');
 
     // Summary
@@ -254,11 +254,11 @@ export class ExcelExporter {
 
     for (const field of summaryFields) {
       worksheet.getCell(`A${row}`).value = field.label;
-      worksheet.getCell(`A${row}`).style = { ...dataCellStyle, font: { ...dataCellStyle.font, bold: true } };
+      worksheet.getCell(`A${row}`).style = { ...dataCellStyle, font: { ...dataCellStyle.font, bold: true } } as any;
       worksheet.getCell(`B${row}`).value = field.value;
       worksheet.getCell(`B${row}`).style = field.label === 'Overall Status' 
-        ? getStatusStyle(field.value as string)
-        : dataCellStyle;
+        ? getStatusStyle(field.value as string) as any
+        : dataCellStyle as any;
       row++;
     }
 
@@ -266,7 +266,7 @@ export class ExcelExporter {
     if (validationResults.issues.length > 0) {
       row += 2;
       worksheet.getCell(`A${row}`).value = 'ISSUES FOUND';
-      worksheet.getCell(`A${row}`).style = titleStyle;
+      worksheet.getCell(`A${row}`).style = titleStyle as any;
       worksheet.mergeCells(`A${row}:D${row}`);
       row += 2;
 
@@ -275,23 +275,23 @@ export class ExcelExporter {
       headers.forEach((header, index) => {
         const cell = worksheet.getCell(row, index + 1);
         cell.value = header;
-        cell.style = excelStyles.header;
+        cell.style = excelStyles.header as any;
       });
       row++;
 
       // Issues data
       for (const issue of validationResults.issues) {
         worksheet.getCell(row, 1).value = issue.type.toUpperCase();
-        worksheet.getCell(row, 1).style = getStatusStyle(issue.type);
+        worksheet.getCell(row, 1).style = getStatusStyle(issue.type) as any;
         
         worksheet.getCell(row, 2).value = issue.message;
-        worksheet.getCell(row, 2).style = dataCellStyle;
+        worksheet.getCell(row, 2).style = dataCellStyle as any;
         
         worksheet.getCell(row, 3).value = issue.taskId || 'N/A';
-        worksheet.getCell(row, 3).style = dataCellStyle;
+        worksheet.getCell(row, 3).style = dataCellStyle as any;
         
         worksheet.getCell(row, 4).value = issue.stakeholderId || 'N/A';
-        worksheet.getCell(row, 4).style = dataCellStyle;
+        worksheet.getCell(row, 4).style = dataCellStyle as any;
         
         row++;
       }
@@ -314,7 +314,7 @@ export class ExcelExporter {
 
     // Title
     worksheet.getCell('A1').value = 'STAKEHOLDER WORKLOAD ANALYSIS';
-    worksheet.getCell('A1').style = titleStyle;
+    worksheet.getCell('A1').style = titleStyle as any;
     worksheet.mergeCells('A1:I1');
 
     // Headers
@@ -327,7 +327,7 @@ export class ExcelExporter {
     headers.forEach((header, index) => {
       const cell = worksheet.getCell(row, index + 1);
       cell.value = header;
-      cell.style = excelStyles.header;
+      cell.style = excelStyles.header as any;
     });
     row++;
 
@@ -350,7 +350,7 @@ export class ExcelExporter {
       cells.forEach((cellData, index) => {
         const cell = worksheet.getCell(row, index + 1);
         cell.value = cellData.value;
-        cell.style = cellData.style;
+        cell.style = cellData.style as any;
       });
       
       row++;
@@ -374,7 +374,7 @@ export class ExcelExporter {
 
     // Title
     worksheet.getCell('A1').value = 'PROJECT ANALYTICS';
-    worksheet.getCell('A1').style = titleStyle;
+    worksheet.getCell('A1').style = titleStyle as any;
     worksheet.mergeCells('A1:F1');
 
     // Task status distribution
@@ -382,15 +382,15 @@ export class ExcelExporter {
     let row = 3;
     
     worksheet.getCell(`A${row}`).value = 'Task Status Distribution';
-    worksheet.getCell(`A${row}`).style = { ...titleStyle, font: { ...titleStyle.font, size: 12 } };
+    worksheet.getCell(`A${row}`).style = { ...titleStyle, font: { ...titleStyle.font, size: 12 } } as any;
     worksheet.mergeCells(`A${row}:B${row}`);
     row += 2;
 
     Object.entries(statusCounts).forEach(([status, count]) => {
       worksheet.getCell(`A${row}`).value = status.replace(/_/g, ' ').toUpperCase();
-      worksheet.getCell(`A${row}`).style = dataCellStyle;
+      worksheet.getCell(`A${row}`).style = dataCellStyle as any;
       worksheet.getCell(`B${row}`).value = count;
-      worksheet.getCell(`B${row}`).style = numberCellStyle;
+      worksheet.getCell(`B${row}`).style = numberCellStyle as any;
       row++;
     });
 
@@ -399,15 +399,15 @@ export class ExcelExporter {
     const raciCounts = this.calculateRACIDistribution(data.assignments);
     
     worksheet.getCell(`A${row}`).value = 'RACI Role Distribution';
-    worksheet.getCell(`A${row}`).style = { ...titleStyle, font: { ...titleStyle.font, size: 12 } };
+    worksheet.getCell(`A${row}`).style = { ...titleStyle, font: { ...titleStyle.font, size: 12 } } as any;
     worksheet.mergeCells(`A${row}:B${row}`);
     row += 2;
 
     Object.entries(raciCounts).forEach(([role, count]) => {
       worksheet.getCell(`A${row}`).value = this.getRoleDescription(role as 'R' | 'A' | 'C' | 'I');
-      worksheet.getCell(`A${row}`).style = getRACIStyle(role as 'R' | 'A' | 'C' | 'I');
+      worksheet.getCell(`A${row}`).style = getRACIStyle(role as 'R' | 'A' | 'C' | 'I') as any;
       worksheet.getCell(`B${row}`).value = count;
-      worksheet.getCell(`B${row}`).style = numberCellStyle;
+      worksheet.getCell(`B${row}`).style = numberCellStyle as any;
       row++;
     });
 
@@ -445,7 +445,7 @@ export class ExcelExporter {
    */
   private async addMatrixTitle(worksheet: ExcelJS.Worksheet, projectName: string): Promise<void> {
     worksheet.getCell('A1').value = `RACI Matrix - ${projectName}`;
-    worksheet.getCell('A1').style = titleStyle;
+    worksheet.getCell('A1').style = titleStyle as any;
     worksheet.mergeCells('A1:Z1'); // Merge across many columns
   }
 
@@ -458,7 +458,7 @@ export class ExcelExporter {
     headers.forEach((header, index) => {
       const cell = worksheet.getCell(2, index + 1);
       cell.value = header;
-      cell.style = index < 4 ? excelStyles.header : excelStyles.subHeader;
+      cell.style = index < 4 ? excelStyles.header as any : excelStyles.subHeader as any;
     });
   }
 
@@ -476,16 +476,16 @@ export class ExcelExporter {
     for (const task of tasks) {
       // Task info columns
       worksheet.getCell(row, 1).value = task.name;
-      worksheet.getCell(row, 1).style = excelStyles.taskName;
+      worksheet.getCell(row, 1).style = excelStyles.taskName as any;
       
       worksheet.getCell(row, 2).value = task.category || 'N/A';
-      worksheet.getCell(row, 2).style = dataCellStyle;
+      worksheet.getCell(row, 2).style = dataCellStyle as any;
       
       worksheet.getCell(row, 3).value = task.priority;
-      worksheet.getCell(row, 3).style = getPriorityStyle(task.priority);
+      worksheet.getCell(row, 3).style = getPriorityStyle(task.priority) as any;
       
       worksheet.getCell(row, 4).value = task.status.replace(/_/g, ' ').toUpperCase();
-      worksheet.getCell(row, 4).style = getStatusStyle(task.status);
+      worksheet.getCell(row, 4).style = getStatusStyle(task.status) as any;
 
       // RACI assignments
       stakeholders.forEach((stakeholder, index) => {
@@ -496,10 +496,10 @@ export class ExcelExporter {
         const cell = worksheet.getCell(row, index + 5);
         if (assignment) {
           cell.value = assignment.role;
-          cell.style = getRACIStyle(assignment.role);
+          cell.style = getRACIStyle(assignment.role) as any;
         } else {
           cell.value = '';
-          cell.style = dataCellStyle;
+          cell.style = dataCellStyle as any;
         }
       });
 
@@ -534,7 +534,7 @@ export class ExcelExporter {
         for (let col = 1; col <= 4; col++) {
           const cell = worksheet.getCell(row, col);
           if (!cell.style.fill) {
-            cell.style = { ...cell.style, ...alternateRowStyle };
+            cell.style = { ...cell.style, ...alternateRowStyle } as any;
           }
         }
       }
@@ -544,7 +544,7 @@ export class ExcelExporter {
     const today = new Date();
     for (let row = 3; row <= data.tasks.length + 2; row++) {
       const task = data.tasks[row - 3];
-      if (task.dueDate && task.dueDate < today && task.status !== 'completed') {
+      if (task && task.dueDate && task.dueDate < today && task.status !== 'completed') {
         // Highlight overdue tasks
         const cell = worksheet.getCell(row, 1);
         cell.style = {
@@ -570,8 +570,8 @@ export class ExcelExporter {
     this.workbook.lastPrinted = new Date();
     
     // Add custom properties
-    this.workbook.properties.company = 'SCEX';
-    this.workbook.properties.manager = 'RACI Matrix Pro System';
+    (this.workbook.properties as any).company = 'SCEX';
+    (this.workbook.properties as any).manager = 'RACI Matrix Pro System';
   }
 
   /**
@@ -621,7 +621,7 @@ export class ExcelExporter {
       worksheet.eachRow({ includeEmpty: false }, row => {
         row.eachCell({ includeEmpty: false }, cell => {
           if (!cell.style.border) {
-            cell.style = { ...cell.style, ...excelStyles.border };
+            cell.style = { ...cell.style, ...excelStyles.border } as any;
           }
         });
       });

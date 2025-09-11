@@ -439,7 +439,7 @@ export type CategorySpecificTemplate<T extends TemplateCategory> =
 
 /** Template task schema */
 export const TemplateTaskSchema = z.object({
-  id: z.string().uuid(),
+  id: z.string().min(1),
   name: z.string().min(1).max(200),
   description: z.string().optional(),
   category: z.string().optional(),
@@ -447,7 +447,7 @@ export const TemplateTaskSchema = z.object({
   estimatedHours: z.number().positive().optional(),
   tags: z.array(z.string()),
   order: z.number().int().nonnegative(),
-  dependencies: z.array(z.string().uuid()).optional(),
+  dependencies: z.array(z.string().min(1)).optional(),
   phase: z.string().optional(),
   deliverables: z.array(z.string()).optional(),
   acceptanceCriteria: z.array(z.string()).optional(),
@@ -455,7 +455,7 @@ export const TemplateTaskSchema = z.object({
 
 /** Template stakeholder schema */
 export const TemplateStakeholderSchema = z.object({
-  id: z.string().uuid(),
+  id: z.string().min(1),
   name: z.string().min(1).max(100),
   role: z.string().min(1).max(100),
   department: z.string().optional(),
@@ -468,9 +468,9 @@ export const TemplateStakeholderSchema = z.object({
 
 /** Template assignment schema */
 export const TemplateAssignmentSchema = z.object({
-  id: z.string().uuid(),
-  taskId: z.string().uuid(),
-  stakeholderId: z.string().uuid(),
+  id: z.string().min(1),
+  taskId: z.string().min(1),
+  stakeholderId: z.string().min(1),
   role: z.enum(['R', 'A', 'C', 'I']),
   notes: z.string().optional(),
   confidence: z.number().min(1).max(10).optional(),
@@ -495,7 +495,7 @@ export const TemplateMetadataSchema = z.object({
 
 /** Main template schema */
 export const RaciTemplateSchema = z.object({
-  id: z.string().uuid(),
+  id: z.string().min(1),
   name: z.string().min(1).max(200),
   description: z.string().min(1).max(1000),
   category: z.enum([
@@ -523,8 +523,8 @@ export const RaciTemplateSchema = z.object({
   reviewCount: z.number().int().nonnegative(),
   createdAt: z.date(),
   updatedAt: z.date(),
-  createdBy: z.string().uuid(),
-  organizationId: z.string().uuid().optional(),
+  createdBy: z.string().min(1),
+  organizationId: z.string().min(1).nullable().optional(),
 });
 
 /** Template creation input schema */

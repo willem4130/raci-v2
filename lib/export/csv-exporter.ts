@@ -693,10 +693,10 @@ export class CSVExporter {
       });
     }
 
-    // Apply custom filter
-    if (options.filters.customFilter) {
-      filtered = filtered.filter(options.filters.customFilter);
-    }
+    // Apply custom filter (if needed in future, add to filter interface)
+    // if (options.filters.customFilter) {
+    //   filtered = filtered.filter(options.filters.customFilter);
+    // }
 
     // Exclude soft-deleted if requested
     if (!options.includeSoftDeleted) {
@@ -709,10 +709,10 @@ export class CSVExporter {
   private filterStakeholders(stakeholders: Stakeholder[], options: ValidatedCSVExportOptions): Stakeholder[] {
     let filtered = [...stakeholders];
 
-    // Apply custom filter
-    if (options.filters.customFilter) {
-      filtered = filtered.filter(options.filters.customFilter);
-    }
+    // Apply custom filter (if needed in future, add to filter interface)
+    // if (options.filters.customFilter) {
+    //   filtered = filtered.filter(options.filters.customFilter);
+    // }
 
     // Exclude soft-deleted if requested
     if (!options.includeSoftDeleted) {
@@ -725,10 +725,10 @@ export class CSVExporter {
   private filterAssignments(assignments: any[], options: ValidatedCSVExportOptions): any[] {
     let filtered = [...assignments];
 
-    // Apply custom filter
-    if (options.filters.customFilter) {
-      filtered = filtered.filter(options.filters.customFilter);
-    }
+    // Apply custom filter (if needed in future, add to filter interface)
+    // if (options.filters.customFilter) {
+    //   filtered = filtered.filter(options.filters.customFilter);
+    // }
 
     return filtered;
   }

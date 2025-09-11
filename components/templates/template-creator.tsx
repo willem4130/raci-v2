@@ -216,7 +216,7 @@ const StepNavigation: React.FC<StepNavigationProps> = ({
               disabled={!isAccessible}
               className={`flex items-center justify-center w-10 h-10 rounded-full text-sm font-medium border-2 ${
                 isCurrent
-                  ? 'bg-blue-600 text-white border-blue-600'
+                  ? 'bg-scex-cyan text-white border-scex-cyan'
                   : isCompleted
                   ? 'bg-green-100 text-green-800 border-green-300'
                   : isAccessible
@@ -288,7 +288,7 @@ const BasicInfoStep: React.FC<BasicInfoStepProps> = ({ template, errors, onChang
           value={template.name || ''}
           onChange={(e) => onChange({ name: e.target.value })}
           className={`block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-1 ${
-            errors.name ? 'border-red-300 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 focus:ring-blue-500 focus:border-blue-500'
+            errors.name ? 'border-red-300 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 focus:ring-scex-cyan focus:border-scex-cyan'
           }`}
           placeholder="Enter template name..."
         />
@@ -306,7 +306,7 @@ const BasicInfoStep: React.FC<BasicInfoStepProps> = ({ template, errors, onChang
           value={template.description || ''}
           onChange={(e) => onChange({ description: e.target.value })}
           className={`block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-1 ${
-            errors.description ? 'border-red-300 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 focus:ring-blue-500 focus:border-blue-500'
+            errors.description ? 'border-red-300 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 focus:ring-scex-cyan focus:border-scex-cyan'
           }`}
           placeholder="Describe what this template is used for..."
         />
@@ -323,7 +323,7 @@ const BasicInfoStep: React.FC<BasicInfoStepProps> = ({ template, errors, onChang
           value={template.category || ''}
           onChange={(e) => onChange({ category: e.target.value as TemplateCategory })}
           className={`block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-1 ${
-            errors.category ? 'border-red-300 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 focus:ring-blue-500 focus:border-blue-500'
+            errors.category ? 'border-red-300 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 focus:ring-scex-cyan focus:border-scex-cyan'
           }`}
         >
           <option value="">Select category...</option>
@@ -350,7 +350,7 @@ const BasicInfoStep: React.FC<BasicInfoStepProps> = ({ template, errors, onChang
                 value={complexity.value}
                 checked={template.complexity === complexity.value}
                 onChange={(e) => onChange({ complexity: e.target.value as TemplateComplexity })}
-                className="mt-1 h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300"
+                className="mt-1 h-4 w-4 text-scex-cyan focus:ring-scex-cyan border-gray-300"
               />
               <div className="ml-3">
                 <div className="text-sm font-medium text-gray-900">{complexity.label}</div>
@@ -374,7 +374,7 @@ const BasicInfoStep: React.FC<BasicInfoStepProps> = ({ template, errors, onChang
           onChange={(e) => onChange({ 
             tags: e.target.value.split(',').map(tag => tag.trim()).filter(Boolean) 
           })}
-          className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+          className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-scex-cyan focus:border-scex-cyan"
           placeholder="Enter tags separated by commas..."
         />
         <p className="mt-1 text-sm text-gray-500">
@@ -390,7 +390,7 @@ const BasicInfoStep: React.FC<BasicInfoStepProps> = ({ template, errors, onChang
             type="checkbox"
             checked={template.isPublic || false}
             onChange={(e) => onChange({ isPublic: e.target.checked })}
-            className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+            className="h-4 w-4 text-scex-cyan focus:ring-scex-cyan border-gray-300 rounded"
           />
           <label htmlFor="isPublic" className="ml-2 text-sm text-gray-700">
             Make this template public
@@ -428,7 +428,7 @@ const TasksStep: React.FC<TasksStepProps> = ({ tasks, errors, onChange }) => {
 
   const updateTask = useCallback((index: number, updates: Partial<Omit<TemplateTask, 'id'>>) => {
     const updatedTasks = [...tasks];
-    updatedTasks[index] = { ...updatedTasks[index], ...updates };
+    updatedTasks[index] = { ...updatedTasks[index], ...updates } as TemplateTask;
     onChange(updatedTasks);
   }, [tasks, onChange]);
 
@@ -444,6 +444,7 @@ const TasksStep: React.FC<TasksStepProps> = ({ tasks, errors, onChange }) => {
   const moveTask = useCallback((fromIndex: number, toIndex: number) => {
     const updatedTasks = [...tasks];
     const [movedTask] = updatedTasks.splice(fromIndex, 1);
+    if (!movedTask) return;
     updatedTasks.splice(toIndex, 0, movedTask);
     // Update order for all tasks
     updatedTasks.forEach((task, i) => {
@@ -545,7 +546,7 @@ const TasksStep: React.FC<TasksStepProps> = ({ tasks, errors, onChange }) => {
                   type="text"
                   value={task.name}
                   onChange={(e) => updateTask(index, { name: e.target.value })}
-                  className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                  className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-scex-cyan focus:border-scex-cyan"
                   placeholder="Enter task name..."
                 />
               </div>
@@ -558,7 +559,7 @@ const TasksStep: React.FC<TasksStepProps> = ({ tasks, errors, onChange }) => {
                   type="text"
                   value={task.category || ''}
                   onChange={(e) => updateTask(index, { category: e.target.value })}
-                  className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                  className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-scex-cyan focus:border-scex-cyan"
                   placeholder="e.g., Development, Planning..."
                 />
               </div>
@@ -571,7 +572,7 @@ const TasksStep: React.FC<TasksStepProps> = ({ tasks, errors, onChange }) => {
                   type="text"
                   value={task.phase || ''}
                   onChange={(e) => updateTask(index, { phase: e.target.value })}
-                  className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                  className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-scex-cyan focus:border-scex-cyan"
                   placeholder="e.g., Planning, Execution..."
                 />
               </div>
@@ -585,7 +586,7 @@ const TasksStep: React.FC<TasksStepProps> = ({ tasks, errors, onChange }) => {
                   min="0"
                   value={task.estimatedHours || ''}
                   onChange={(e) => updateTask(index, { estimatedHours: Number(e.target.value) || 0 })}
-                  className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                  className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-scex-cyan focus:border-scex-cyan"
                   placeholder="0"
                 />
               </div>
@@ -599,7 +600,7 @@ const TasksStep: React.FC<TasksStepProps> = ({ tasks, errors, onChange }) => {
                 rows={2}
                 value={task.description || ''}
                 onChange={(e) => updateTask(index, { description: e.target.value })}
-                className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-scex-cyan focus:border-scex-cyan"
                 placeholder="Describe what this task involves..."
               />
             </div>
@@ -614,7 +615,7 @@ const TasksStep: React.FC<TasksStepProps> = ({ tasks, errors, onChange }) => {
                 onChange={(e) => updateTask(index, { 
                   tags: e.target.value.split(',').map(tag => tag.trim()).filter(Boolean) 
                 })}
-                className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-scex-cyan focus:border-scex-cyan"
                 placeholder="Enter tags separated by commas..."
               />
             </div>
@@ -626,7 +627,7 @@ const TasksStep: React.FC<TasksStepProps> = ({ tasks, errors, onChange }) => {
         <button
           type="button"
           onClick={addTask}
-          className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-blue-700 bg-blue-100 hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+          className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-scex-cyan bg-scex-cyan-light hover:bg-scex-cyan-light focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-scex-cyan"
         >
           <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -665,7 +666,7 @@ const StakeholdersStep: React.FC<StakeholdersStepProps> = ({ stakeholders, error
 
   const updateStakeholder = useCallback((index: number, updates: Partial<Omit<TemplateStakeholder, 'id'>>) => {
     const updatedStakeholders = [...stakeholders];
-    updatedStakeholders[index] = { ...updatedStakeholders[index], ...updates };
+    updatedStakeholders[index] = { ...updatedStakeholders[index], ...updates } as TemplateStakeholder;
     onChange(updatedStakeholders);
   }, [stakeholders, onChange]);
 
@@ -681,6 +682,7 @@ const StakeholdersStep: React.FC<StakeholdersStepProps> = ({ stakeholders, error
   const moveStakeholder = useCallback((fromIndex: number, toIndex: number) => {
     const updatedStakeholders = [...stakeholders];
     const [movedStakeholder] = updatedStakeholders.splice(fromIndex, 1);
+    if (!movedStakeholder) return;
     updatedStakeholders.splice(toIndex, 0, movedStakeholder);
     // Update order for all stakeholders
     updatedStakeholders.forEach((stakeholder, i) => {
@@ -763,7 +765,7 @@ const StakeholdersStep: React.FC<StakeholdersStepProps> = ({ stakeholders, error
                   type="text"
                   value={stakeholder.name}
                   onChange={(e) => updateStakeholder(index, { name: e.target.value })}
-                  className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                  className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-scex-cyan focus:border-scex-cyan"
                   placeholder="Enter stakeholder name..."
                 />
               </div>
@@ -776,7 +778,7 @@ const StakeholdersStep: React.FC<StakeholdersStepProps> = ({ stakeholders, error
                   type="text"
                   value={stakeholder.role}
                   onChange={(e) => updateStakeholder(index, { role: e.target.value })}
-                  className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                  className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-scex-cyan focus:border-scex-cyan"
                   placeholder="e.g., Project Manager, Developer..."
                 />
               </div>
@@ -789,7 +791,7 @@ const StakeholdersStep: React.FC<StakeholdersStepProps> = ({ stakeholders, error
                   type="text"
                   value={stakeholder.department || ''}
                   onChange={(e) => updateStakeholder(index, { department: e.target.value })}
-                  className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                  className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-scex-cyan focus:border-scex-cyan"
                   placeholder="e.g., Engineering, Marketing..."
                 />
               </div>
@@ -802,7 +804,7 @@ const StakeholdersStep: React.FC<StakeholdersStepProps> = ({ stakeholders, error
                   type="color"
                   value={stakeholder.color || '#6B7280'}
                   onChange={(e) => updateStakeholder(index, { color: e.target.value })}
-                  className="block w-full h-10 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                  className="block w-full h-10 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-scex-cyan focus:border-scex-cyan"
                 />
               </div>
 
@@ -816,7 +818,7 @@ const StakeholdersStep: React.FC<StakeholdersStepProps> = ({ stakeholders, error
                   max="100"
                   value={stakeholder.availability || 100}
                   onChange={(e) => updateStakeholder(index, { availability: Number(e.target.value) || 0 })}
-                  className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                  className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-scex-cyan focus:border-scex-cyan"
                 />
               </div>
             </div>
@@ -829,7 +831,7 @@ const StakeholdersStep: React.FC<StakeholdersStepProps> = ({ stakeholders, error
                 rows={2}
                 value={stakeholder.description || ''}
                 onChange={(e) => updateStakeholder(index, { description: e.target.value })}
-                className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-scex-cyan focus:border-scex-cyan"
                 placeholder="Describe this stakeholder's role and responsibilities..."
               />
             </div>
@@ -844,7 +846,7 @@ const StakeholdersStep: React.FC<StakeholdersStepProps> = ({ stakeholders, error
                 onChange={(e) => updateStakeholder(index, { 
                   skills: e.target.value.split(',').map(skill => skill.trim()).filter(Boolean) 
                 })}
-                className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-scex-cyan focus:border-scex-cyan"
                 placeholder="Enter skills separated by commas..."
               />
             </div>
@@ -856,7 +858,7 @@ const StakeholdersStep: React.FC<StakeholdersStepProps> = ({ stakeholders, error
         <button
           type="button"
           onClick={addStakeholder}
-          className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-blue-700 bg-blue-100 hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+          className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-scex-cyan bg-scex-cyan-light hover:bg-scex-cyan-light focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-scex-cyan"
         >
           <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -1068,7 +1070,7 @@ const AssignmentsStep: React.FC<AssignmentsStepProps> = ({
                               } else {
                                 const currentIndex = roles.indexOf(currentRole);
                                 const nextIndex = (currentIndex + 1) % (roles.length + 1);
-                                const nextRole = nextIndex === roles.length ? null : roles[nextIndex];
+                                const nextRole = nextIndex === roles.length ? null : (roles[nextIndex] ?? null);
                                 updateAssignment(taskIndex, stakeholderIndex, nextRole);
                               }
                             }}
@@ -1125,7 +1127,7 @@ export const TemplateCreator: React.FC<TemplateCreatorProps> = ({
   }, [existingTemplate]);
 
   const updateTemplateData = useCallback((updates: Partial<CreateTemplateInput>) => {
-    dispatch({ type: 'UPDATE_TEMPLATE', payload: updates });
+    dispatch({ type: 'UPDATE_TEMPLATE', payload: updates as Partial<RaciTemplate> });
   }, []);
 
   const handleStepChange = useCallback((step: TemplateBuilderStep) => {
@@ -1146,7 +1148,10 @@ export const TemplateCreator: React.FC<TemplateCreatorProps> = ({
     dispatch({ type: 'SET_ERRORS', payload: {} });
     
     if (currentIndex < steps.length - 1) {
-      dispatch({ type: 'SET_CURRENT_STEP', payload: steps[currentIndex + 1] });
+      const nextStep = steps[currentIndex + 1];
+      if (nextStep) {
+        dispatch({ type: 'SET_CURRENT_STEP', payload: nextStep });
+      }
     }
   }, [state.currentStep, state.template]);
 
@@ -1155,7 +1160,10 @@ export const TemplateCreator: React.FC<TemplateCreatorProps> = ({
     const currentIndex = steps.indexOf(state.currentStep);
     
     if (currentIndex > 0) {
-      dispatch({ type: 'SET_CURRENT_STEP', payload: steps[currentIndex - 1] });
+      const prevStep = steps[currentIndex - 1];
+      if (prevStep) {
+        dispatch({ type: 'SET_CURRENT_STEP', payload: prevStep });
+      }
     }
   }, [state.currentStep]);
 
@@ -1288,7 +1296,7 @@ export const TemplateCreator: React.FC<TemplateCreatorProps> = ({
               <button
                 type="button"
                 onClick={handlePrevious}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-scex-cyan"
               >
                 Previous
               </button>
@@ -1300,7 +1308,7 @@ export const TemplateCreator: React.FC<TemplateCreatorProps> = ({
               <button
                 type="button"
                 onClick={onCancel}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-scex-cyan"
               >
                 Cancel
               </button>
@@ -1311,7 +1319,7 @@ export const TemplateCreator: React.FC<TemplateCreatorProps> = ({
                 type="button"
                 onClick={handleSave}
                 disabled={isSubmitting || !canProceed}
-                className="px-6 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-6 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-scex-cyan disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isSubmitting ? 'Saving...' : existingTemplate ? 'Update Template' : 'Create Template'}
               </button>
@@ -1320,7 +1328,7 @@ export const TemplateCreator: React.FC<TemplateCreatorProps> = ({
                 type="button"
                 onClick={handleNext}
                 disabled={!canProceed}
-                className="px-6 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-6 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-scex-cyan disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Next
               </button>

@@ -68,6 +68,29 @@ module.exports = {
       setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
     },
     {
+      displayName: 'components',
+      testMatch: ['<rootDir>/__tests__/components/**/*.test.tsx', '<rootDir>/__tests__/api/**/*.test.ts'],
+      testPathIgnorePatterns: ['<rootDir>/__tests__/integration/'],
+      preset: 'ts-jest',
+      testEnvironment: 'jsdom',
+      transform: {
+        '^.+\.tsx?$': ['ts-jest', {
+          tsconfig: {
+            module: 'commonjs',
+            jsx: 'react-jsx'
+          }
+        }],
+      },
+      moduleNameMapper: {
+        '^@/(.*)$': '<rootDir>/$1',
+        '^@/lib/(.*)$': '<rootDir>/lib/$1',
+        '^@/server/(.*)$': '<rootDir>/server/$1',
+        '^@/components/(.*)$': '<rootDir>/components/$1',
+        '^@/app/(.*)$': '<rootDir>/app/$1',
+      },
+      setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
+    },
+    {
       displayName: 'integration',
       testMatch: ['<rootDir>/__tests__/integration/**/*.test.ts'],
       preset: 'ts-jest',

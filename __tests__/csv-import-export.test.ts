@@ -331,7 +331,7 @@ invalid-id,,Test description,invalid-priority,invalid-status`;
       expect(result.success).toBe(true);
       expect(result.data).toBeDefined();
       expect(result.data!.validationSummary.issuesBySeverity.error || 0).toBeGreaterThan(0);
-      expect(result.data!.processedRows[0].isValid).toBe(false);
+      expect(result.data!.processedRows[0]?.isValid).toBe(false);
     });
   });
 
@@ -409,8 +409,8 @@ describe('CSV Validation Engine', () => {
 
       expect(result.processedRows).toHaveLength(2);
       expect(result.processedRows).toBeDefined();
-      expect(result.processedRows[0].isValid).toBe(true);
-      expect(result.processedRows[1].isValid).toBe(false);
+      expect(result.processedRows[0]?.isValid).toBe(true);
+      expect(result.processedRows[1]?.isValid).toBe(false);
       expect(result.validationSummary.issuesBySeverity.error || 0).toBeGreaterThan(0);
     });
 
@@ -446,8 +446,8 @@ describe('CSV Validation Engine', () => {
 
       expect(result.processedRows).toBeDefined();
       expect(result.processedRows).toBeDefined();
-      expect(result.processedRows[0].isValid).toBe(true);
-      expect(result.processedRows[1].isValid).toBe(false);
+      expect(result.processedRows[0]?.isValid).toBe(true);
+      expect(result.processedRows[1]?.isValid).toBe(false);
     });
 
     it('should validate required fields', async () => {
@@ -482,8 +482,8 @@ describe('CSV Validation Engine', () => {
 
       expect(result.processedRows).toBeDefined();
       expect(result.processedRows).toBeDefined();
-      expect(result.processedRows[0].isValid).toBe(true);
-      expect(result.processedRows[1].isValid).toBe(false);
+      expect(result.processedRows[0]?.isValid).toBe(true);
+      expect(result.processedRows[1]?.isValid).toBe(false);
     });
   });
 
@@ -515,7 +515,7 @@ describe('CSV Validation Engine', () => {
 
       expect(result.conflicts).toBeDefined();
       expect(result.conflicts).toHaveLength(1);
-      expect(result.conflicts![0].type).toBe('duplicate_id');
+      expect(result.conflicts?.[0]?.type).toBe('duplicate_id');
     });
 
     it('should detect email conflicts', async () => {
@@ -550,7 +550,7 @@ describe('CSV Validation Engine', () => {
 
       expect(result.conflicts).toBeDefined();
       expect(result.conflicts).toHaveLength(1);
-      expect(result.conflicts![0].type).toBe('email_conflict');
+      expect(result.conflicts?.[0]?.type).toBe('email_conflict');
     });
   });
 });

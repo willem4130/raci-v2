@@ -71,20 +71,13 @@ interface PDFConfigState {
 // Default PDF Export Options
 // ============================================================================
 
-const defaultPDFExportOptions: PDFExportOptions = {
-  format: 'pdf' as const,
-  includeMetadata: true,
-  includeValidation: false,
-  includeWorkload: true,
-  useBrandColors: true,
-  enableFilters: false, // Not applicable to PDF
-  autoFitColumns: true,
-  freezeHeaders: false, // Not applicable to PDF
-  includeCharts: false,
-  pdfConfig: defaultPDFConfig,
+const defaultPDFExportOptions: any = {
   orientation: 'landscape',
-  paperSize: 'a4',
-  quality: 'standard',
+  paperSize: 'A4',
+  quality: 'high',
+  includeTitle: true,
+  includeLegend: true,
+  includeSummary: false,
   includeSignatures: false,
 };
 
@@ -198,7 +191,7 @@ export const PDFExportButton: React.FC<PDFExportButtonProps> = ({
           ];
           
           const currentStepIndex = Math.floor(newProgress / 15);
-          const currentStep = steps[Math.min(currentStepIndex, steps.length - 1)];
+          const currentStep = steps[Math.min(currentStepIndex, steps.length - 1)] || 'Processing...';
 
           return {
             ...prev,

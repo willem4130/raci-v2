@@ -25,7 +25,7 @@ class SimpleValidator {
   }> = [];
 
   private log(message: string, color: string = colors.reset) {
-    const timestamp = new Date().toISOString().split('T')[1].split('.')[0];
+    const timestamp = new Date().toISOString().split('T')[1]?.split('.')[0] || '00:00:00';
     console.log(`${color}[${timestamp}] ${message}${colors.reset}`);
   }
 

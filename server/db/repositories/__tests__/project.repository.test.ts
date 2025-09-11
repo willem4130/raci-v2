@@ -1,4 +1,5 @@
-import { PrismaClient } from '@prisma/client'
+import { PrismaClient } from '@prisma/client';
+import type { Project } from '@prisma/client';
 
 // Mock database error classes
 class DatabaseError extends Error {
@@ -24,18 +25,18 @@ class ConflictError extends DatabaseError {
 
 // Create mock functions that can be referenced safely
 const mockPrismaProject = {
-  create: jest.fn() as jest.MockedFunction<any>,
-  findUnique: jest.fn() as jest.MockedFunction<any>,
-  findMany: jest.fn() as jest.MockedFunction<any>,
-  update: jest.fn() as jest.MockedFunction<any>,
-  delete: jest.fn() as jest.MockedFunction<any>,
-  count: jest.fn() as jest.MockedFunction<any>,
-}
+  create: jest.fn(),
+  findUnique: jest.fn(),
+  findMany: jest.fn(),
+  update: jest.fn(),
+  delete: jest.fn(),
+  count: jest.fn(),
+} as any;
 
 const mockPrismaClient = {
   project: mockPrismaProject,
   $transaction: jest.fn(),
-} as unknown as jest.Mocked<PrismaClient>
+} as any;
 
 // Mock the withTransaction function
 const mockWithTransaction = jest.fn((callback) => callback(mockPrismaClient))
@@ -66,16 +67,16 @@ jest.mock('../../client', () => ({
   DatabaseError,
   ConflictError,
   NotFoundError,
-}))
+}));
 
 // Import after mocking
 import { ProjectRepository, type ProjectCreateInput, type ProjectUpdateInput, type ProjectWhereInput } from '../project.repository'
 
 describe('ProjectRepository', () => {
-  let repository: ProjectRepository
-  let mockProject: any
-  let mockCreateInput: ProjectCreateInput
-  let mockUpdateInput: ProjectUpdateInput
+  let repository: ProjectRepository;
+  let mockProject: Project;
+  let mockCreateInput: ProjectCreateInput;
+  let mockUpdateInput: ProjectUpdateInput;
 
   beforeEach(() => {
     repository = new ProjectRepository(mockPrismaClient)
@@ -91,7 +92,7 @@ describe('ProjectRepository', () => {
       createdById: 'user_123',
       createdAt: new Date(),
       updatedAt: new Date(),
-    }
+    } as Project;
 
     mockCreateInput = {
       name: 'Test Project',
@@ -140,17 +141,17 @@ describe('ProjectRepository', () => {
     })
 
     it('should handle unique constraint violation', async () => {
-      const prismaError = { code: 'P2002', message: 'Unique constraint failed' }
-      (mockPrismaClient.project.create as jest.Mock).mockRejectedValue(prismaError)
+      const prismaError = { code: 'P2002', message: 'Unique constraint failed' };
+      (mockPrismaClient.project.create as jest.Mock).mockRejectedValue(prismaError);
 
-      await expect(repository.create(mockCreateInput)).rejects.toThrow(ConflictError)
+      await expect(repository.create(mockCreateInput)).rejects.toThrow(ConflictError);
     })
 
     it('should handle foreign key constraint violation', async () => {
-      const prismaError = { code: 'P2003', message: 'Foreign key constraint failed' }
-      (mockPrismaClient.project.create as jest.Mock).mockRejectedValue(prismaError)
+      const prismaError = { code: 'P2003', message: 'Foreign key constraint failed' };
+      (mockPrismaClient.project.create as jest.Mock).mockRejectedValue(prismaError);
 
-      await expect(repository.create(mockCreateInput)).rejects.toThrow(DatabaseError)
+      await expect(repository.create(mockCreateInput)).rejects.toThrow(DatabaseError);
     })
   })
 
@@ -224,8 +225,8 @@ describe('ProjectRepository', () => {
 
   describe('findMany', () => {
     it('should find projects with default filters', async () => {
-      const projects = [mockProject]
-      (mockPrismaClient.project.findMany as jest.Mock).mockResolvedValue(projects)
+      const projects = [mockProject];
+      (mockPrismaClient.project.findMany as jest.Mock).mockResolvedValue(projects);
 
       const result = await repository.findMany()
 
@@ -237,12 +238,12 @@ describe('ProjectRepository', () => {
     })
 
     it('should find projects with filters', async () => {
-      const projects = [mockProject]
+      const projects = [mockProject];
       const where: ProjectWhereInput = {
         organizationId: 'org_123',
         status: 'active',
         name: { contains: 'test', mode: 'insensitive' },
-      }
+      };
 
       (mockPrismaClient.project.findMany as jest.Mock).mockResolvedValue(projects)
 
@@ -262,8 +263,8 @@ describe('ProjectRepository', () => {
 
   describe('findManyWithOptions', () => {
     it('should find projects with pagination and ordering', async () => {
-      const projects = [mockProject]
-      (mockPrismaClient.project.findMany as jest.Mock).mockResolvedValue(projects)
+      const projects = [mockProject];
+      (mockPrismaClient.project.findMany as jest.Mock).mockResolvedValue(projects);
       (mockPrismaClient.project.count as jest.Mock).mockResolvedValue(25)
 
       const result = await repository.findManyWithOptions(
@@ -303,8 +304,8 @@ describe('ProjectRepository', () => {
     })
 
     it('should calculate hasMore correctly when no more pages', async () => {
-      const projects = [mockProject]
-      (mockPrismaClient.project.findMany as jest.Mock).mockResolvedValue(projects)
+      const projects = [mockProject];
+      (mockPrismaClient.project.findMany as jest.Mock).mockResolvedValue(projects);
       (mockPrismaClient.project.count as jest.Mock).mockResolvedValue(5)
 
       const result = await repository.findManyWithOptions(
@@ -318,8 +319,8 @@ describe('ProjectRepository', () => {
 
   describe('update', () => {
     it('should update a project successfully', async () => {
-      const updatedProject = { ...mockProject, ...mockUpdateInput }
-      (mockPrismaClient.project.update as jest.Mock).mockResolvedValue(updatedProject)
+      const updatedProject = { ...mockProject, ...mockUpdateInput };
+      (mockPrismaClient.project.update as jest.Mock).mockResolvedValue(updatedProject);
 
       const result = await repository.update('proj_123', mockUpdateInput)
 
@@ -331,8 +332,8 @@ describe('ProjectRepository', () => {
     })
 
     it('should handle record not found', async () => {
-      const prismaError = { code: 'P2025', message: 'Record not found' }
-      (mockPrismaClient.project.update as jest.Mock).mockRejectedValue(prismaError)
+      const prismaError = { code: 'P2025', message: 'Record not found' };
+      (mockPrismaClient.project.update as jest.Mock).mockRejectedValue(prismaError);
 
       await expect(repository.update('nonexistent', mockUpdateInput))
         .rejects.toThrow(NotFoundError)
@@ -365,8 +366,8 @@ describe('ProjectRepository', () => {
     })
 
     it('should handle record not found on delete', async () => {
-      const prismaError = { code: 'P2025', message: 'Record not found' }
-      (mockPrismaClient.project.delete as jest.Mock).mockRejectedValue(prismaError)
+      const prismaError = { code: 'P2025', message: 'Record not found' };
+      (mockPrismaClient.project.delete as jest.Mock).mockRejectedValue(prismaError);
 
       await expect(repository.delete('nonexistent')).rejects.toThrow(NotFoundError)
     })
@@ -483,8 +484,8 @@ describe('ProjectRepository', () => {
 
   describe('archive operations', () => {
     it('should archive a single project', async () => {
-      const archivedProject = { ...mockProject, status: 'archived' }
-      (mockPrismaClient.project.update as jest.Mock).mockResolvedValue(archivedProject)
+      const archivedProject = { ...mockProject, status: 'archived' };
+      (mockPrismaClient.project.update as jest.Mock).mockResolvedValue(archivedProject);
 
       const result = await repository.archive('proj_123')
 
@@ -559,8 +560,8 @@ describe('ProjectRepository', () => {
         organizationId: '', // Empty string should trigger validation
       }
 
-      const validationError = { code: 'P2003', message: 'Foreign key constraint failed' }
-      (mockPrismaClient.project.create as jest.Mock).mockRejectedValue(validationError)
+      const validationError = { code: 'P2003', message: 'Foreign key constraint failed' };
+      (mockPrismaClient.project.create as jest.Mock).mockRejectedValue(validationError);
 
       await expect(repository.create(invalidInput)).rejects.toThrow(DatabaseError)
       expect(mockPrismaClient.project.create).toHaveBeenCalled()
@@ -572,8 +573,8 @@ describe('ProjectRepository', () => {
         settings: undefined,
       }
 
-      const updatedProject = { ...mockProject, description: null }
-      (mockPrismaClient.project.update as jest.Mock).mockResolvedValue(updatedProject)
+      const updatedProject = { ...mockProject, description: null };
+      (mockPrismaClient.project.update as jest.Mock).mockResolvedValue(updatedProject);
 
       const result = await repository.update('proj_123', updateWithNulls)
 
@@ -587,22 +588,22 @@ describe('ProjectRepository', () => {
 
   describe('error handling edge cases', () => {
     it('should handle database connection timeout', async () => {
-      const timeoutError = { code: 'P2024', message: 'Connection timeout' }
-      (mockPrismaClient.project.findUnique as jest.Mock).mockRejectedValue(timeoutError)
+      const timeoutError = { code: 'P2024', message: 'Connection timeout' };
+      (mockPrismaClient.project.findUnique as jest.Mock).mockRejectedValue(timeoutError);
 
       await expect(repository.findById('proj_123')).rejects.toThrow(DatabaseError)
     })
 
     it('should handle unknown Prisma errors', async () => {
-      const unknownError = { code: 'P9999', message: 'Unknown error' }
-      (mockPrismaClient.project.create as jest.Mock).mockRejectedValue(unknownError)
+      const unknownError = { code: 'P9999', message: 'Unknown error' };
+      (mockPrismaClient.project.create as jest.Mock).mockRejectedValue(unknownError);
 
       await expect(repository.create(mockCreateInput)).rejects.toThrow(DatabaseError)
     })
 
     it('should handle non-Prisma errors', async () => {
-      const genericError = new Error('Generic error')
-      (mockPrismaClient.project.create as jest.Mock).mockRejectedValue(genericError)
+      const genericError = new Error('Generic error');
+      (mockPrismaClient.project.create as jest.Mock).mockRejectedValue(genericError);
 
       await expect(repository.create(mockCreateInput)).rejects.toThrow(DatabaseError)
     })

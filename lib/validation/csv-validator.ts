@@ -82,6 +82,7 @@ export class CSVValidationEngine {
     // Process each row
     for (let i = 0; i < rawData.rows.length; i++) {
       const rawRow = rawData.rows[i];
+      if (!rawRow) continue;
       
       if (options.validation.skipEmptyRows && this.isEmptyRow(rawRow)) {
         continue;
@@ -928,7 +929,7 @@ export class CSVValidationEngine {
       fieldName: params.fieldName,
       existingValue: params.existingValue,
       newValue: params.newValue,
-      suggestedResolution: availableResolutions[0],
+      suggestedResolution: availableResolutions[0] || 'skip',
       availableResolutions,
       severity: params.severity,
       context: {

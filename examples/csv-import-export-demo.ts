@@ -140,7 +140,7 @@ export async function demoCSVExport() {
     
     // Export tasks
     console.log('📝 Exporting tasks...');
-    const taskExportResult = await exporter.exportTasks(sampleTasks as any[], exportOptions);
+    const taskExportResult = await exporter.exportTasks([...sampleTasks] as any[], exportOptions);
     
     if (taskExportResult.success) {
       console.log('✅ Task export successful');
@@ -152,7 +152,7 @@ export async function demoCSVExport() {
     
     // Export stakeholders
     console.log('\n👥 Exporting stakeholders...');
-    const stakeholderExportResult = await exporter.exportStakeholders(sampleStakeholders as any[], exportOptions);
+    const stakeholderExportResult = await exporter.exportStakeholders([...sampleStakeholders] as any[], exportOptions);
     
     if (stakeholderExportResult.success) {
       console.log('✅ Stakeholder export successful');
@@ -300,7 +300,7 @@ export async function demoRoundTrip() {
       sorting: [],
     };
     
-    const exportResult = await exporter.exportTasks(sampleTasks as any[], exportOptions);
+    const exportResult = await exporter.exportTasks([...sampleTasks] as any[], exportOptions);
     
     if (!exportResult.success) {
       console.error('❌ Export failed:', exportResult.error);

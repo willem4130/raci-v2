@@ -134,10 +134,10 @@ export function useSocket(config: UseSocketConfig = {}) {
     currentSocket.on('connect', handleConnect);
     currentSocket.on('disconnect', handleDisconnect);
     currentSocket.on('connect_error', handleConnectError);
-    currentSocket.on('reconnect', handleReconnect);
-    currentSocket.on('reconnect_attempt', handleReconnectAttempt);
-    currentSocket.on('reconnect_error', handleReconnectError);
-    currentSocket.on('reconnect_failed', handleReconnectFailed);
+    (currentSocket as any).on('reconnect', handleReconnect);
+    (currentSocket as any).on('reconnect_attempt', handleReconnectAttempt);
+    (currentSocket as any).on('reconnect_error', handleReconnectError);
+    (currentSocket as any).on('reconnect_failed', handleReconnectFailed);
 
     // Auto-connect if enabled
     if (configRef.current.autoConnect && !currentSocket.connected) {
@@ -150,10 +150,10 @@ export function useSocket(config: UseSocketConfig = {}) {
       currentSocket.off('connect', handleConnect);
       currentSocket.off('disconnect', handleDisconnect);
       currentSocket.off('connect_error', handleConnectError);
-      currentSocket.off('reconnect', handleReconnect);
-      currentSocket.off('reconnect_attempt', handleReconnectAttempt);
-      currentSocket.off('reconnect_error', handleReconnectError);
-      currentSocket.off('reconnect_failed', handleReconnectFailed);
+      (currentSocket as any).off('reconnect', handleReconnect);
+      (currentSocket as any).off('reconnect_attempt', handleReconnectAttempt);
+      (currentSocket as any).off('reconnect_error', handleReconnectError);
+      (currentSocket as any).off('reconnect_failed', handleReconnectFailed);
     };
   }, []);
 

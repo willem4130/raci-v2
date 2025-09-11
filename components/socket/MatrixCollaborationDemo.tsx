@@ -37,7 +37,7 @@ function RoleSelector({
   const roles = [
     { value: null, label: 'None', color: 'bg-gray-100' },
     { value: 'R', label: 'Responsible', color: 'bg-green-100 text-green-800' },
-    { value: 'A', label: 'Accountable', color: 'bg-blue-100 text-blue-800' },
+    { value: 'A', label: 'Accountable', color: 'bg-scex-cyan-light text-scex-cyan-dark' },
     { value: 'C', label: 'Consulted', color: 'bg-yellow-100 text-yellow-800' },
     { value: 'I', label: 'Informed', color: 'bg-purple-100 text-purple-800' },
   ] as const;
@@ -246,8 +246,8 @@ export function MatrixCollaborationDemo({
           }}
         >
           <div className="flex items-center space-x-1">
-            <div className="w-4 h-4 bg-blue-500 rounded-full border-2 border-white shadow-lg" />
-            <div className="bg-blue-500 text-white text-xs px-2 py-1 rounded shadow-lg whitespace-nowrap">
+            <div className="w-4 h-4 bg-scex-cyan rounded-full border-2 border-white shadow-lg" />
+            <div className="bg-scex-cyan text-white text-xs px-2 py-1 rounded shadow-lg whitespace-nowrap">
               {user.userName}
             </div>
           </div>
@@ -333,8 +333,8 @@ export function MatrixCollaborationDemo({
               </div>
 
               {isUpdating && (
-                <div className="text-sm text-blue-600 flex items-center space-x-2">
-                  <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+                <div className="text-sm text-scex-cyan flex items-center space-x-2">
+                  <div className="w-4 h-4 border-2 border-scex-cyan border-t-transparent rounded-full animate-spin" />
                   <span>Updating matrix...</span>
                 </div>
               )}

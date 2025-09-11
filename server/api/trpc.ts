@@ -184,7 +184,7 @@ const projectRouter = createTRPCRouter({
 
   createFromTemplate: protectedProcedure
     .input(z.object({
-      templateId: CuidSchema,
+      templateId: z.string().uuid(),
       name: z.string().min(1).max(200).trim(),
       description: z.string().max(2000).optional(),
       organizationId: z.string().optional(),

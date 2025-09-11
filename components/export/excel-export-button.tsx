@@ -129,22 +129,27 @@ export const ExcelExportButton: React.FC<ExcelExportButtonProps> = ({
     {
       enabled: !!state.exportId && state.isExporting,
       refetchInterval: 1000, // Poll every second
-      onSuccess: (progress) => {
-        setState(prev => ({ ...prev, progress }));
-        
-        if (progress.status === 'completed') {
-          fetchExportResult(state.exportId!);
-        } else if (progress.status === 'failed') {
-          setState(prev => ({
-            ...prev,
-            error: progress.error || 'Export failed',
-            isExporting: false,
-          }));
-          onExportError?.(progress.error || 'Export failed');
-        }
-      },
     }
   );
+
+  // Handle progress query data changes
+  useEffect(() => {
+    if (progressQuery.data) {
+      const progress = progressQuery.data;
+      setState(prev => ({ ...prev, progress }));
+      
+      if (progress.status === 'completed') {
+        fetchExportResult(state.exportId!);
+      } else if (progress.status === 'failed') {
+        setState(prev => ({
+          ...prev,
+          error: progress.error || 'Export failed',
+          isExporting: false,
+        }));
+        onExportError?.(progress.error || 'Export failed');
+      }
+    }
+  }, [progressQuery.data, state.exportId, onExportError]);
 
   const resultQuery = api.export.getExportResult.useQuery(
     { exportId: state.exportId! },

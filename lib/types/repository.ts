@@ -118,7 +118,7 @@ export interface CommentWithAuthor extends Comment {
 /**
  * Audit log with user information
  */
-export interface AuditLogWithUser extends AuditLog {
+export interface AuditLogWithUser extends Omit<AuditLog, 'metadata'> {
   readonly user?: UserSummary;
   readonly project?: ProjectSummary;
   readonly metadata?: AuditLogMetadata;
@@ -127,7 +127,7 @@ export interface AuditLogWithUser extends AuditLog {
 /**
  * Template with typed data
  */
-export interface TemplateWithTypedData extends Template {
+export interface TemplateWithTypedData extends Omit<Template, 'data'> {
   readonly data: TemplateData;
   readonly project?: ProjectSummary;
 }

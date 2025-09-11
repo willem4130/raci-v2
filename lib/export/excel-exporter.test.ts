@@ -264,8 +264,8 @@ describe('ExcelExporter', () => {
       
       // Verify final progress state
       const lastCall = progressCallback.mock.calls[progressCallback.mock.calls.length - 1];
-      expect(lastCall[0].progress).toBe(100);
-      expect(lastCall[0].status).toBe('completed');
+      expect(lastCall?.[0].progress).toBe(100);
+      expect(lastCall?.[0].status).toBe('completed');
     });
 
     it('should export with minimal options', async () => {
@@ -463,9 +463,9 @@ describe('Utility Functions', () => {
     it('should scale with data size', () => {
       const smallData: ExportMatrixData = {
         ...mockMatrixData,
-        tasks: [mockMatrixData.tasks[0]],
-        stakeholders: [mockMatrixData.stakeholders[0]],
-        assignments: [mockMatrixData.assignments[0]],
+        tasks: [mockMatrixData.tasks[0]!],
+        stakeholders: [mockMatrixData.stakeholders[0]!],
+        assignments: [mockMatrixData.assignments[0]!],
       };
 
       const largeData: ExportMatrixData = {

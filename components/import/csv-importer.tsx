@@ -133,7 +133,9 @@ export function CSVImporter({
     step: 'upload',
     file: null,
     rawData: null,
-    fieldMappings: customMappings.length > 0 ? customMappings : createDefaultFieldMappings(importType),
+    fieldMappings: customMappings.length > 0 ? customMappings : createDefaultFieldMappings(
+      importType === 'full_matrix' ? 'tasks' : importType
+    ),
     processedRows: [],
     validationSummary: null,
     conflicts: [],
@@ -191,6 +193,9 @@ export function CSVImporter({
         throw new Error(result.error || 'Failed to parse CSV file');
       }
 
+      // At this point, result.data is guaranteed to exist
+      const csvData = result.data;
+
       setState(prev => ({
         ...prev,
         rawData: {
@@ -200,10 +205,10 @@ export function CSVImporter({
             type: file.type,
             lastModified: file.lastModified,
           },
-          rows: result.data.sampleRows,
-          headers: result.data.headers,
+          rows: csvData.sampleRows,
+          headers: csvData.headers,
           meta: {
-            delimiter: result.data.detectedDelimiter,
+            delimiter: csvData.detectedDelimiter,
             linebreak: '\n',
             aborted: false,
             truncated: false,
@@ -211,8 +216,8 @@ export function CSVImporter({
           },
           errors: [],
         },
-        fieldMappings: result.data.suggestedMappings.length > 0 
-          ? result.data.suggestedMappings 
+        fieldMappings: csvData.suggestedMappings.length > 0 
+          ? csvData.suggestedMappings 
           : prev.fieldMappings,
         progress: 40,
       }));
@@ -259,15 +264,18 @@ export function CSVImporter({
         throw new Error(result.error || 'Validation failed');
       }
 
-      const hasConflicts = result.data.conflicts.length > 0;
+      // At this point, result.data is guaranteed to exist
+      const validationData = result.data;
+
+      const hasConflicts = validationData.conflicts.length > 0;
       const nextStep = hasConflicts ? 'conflicts' : 'importing';
 
       setState(prev => ({
         ...prev,
         step: nextStep,
-        processedRows: result.data.processedRows,
-        validationSummary: result.data.validationSummary,
-        conflicts: result.data.conflicts,
+        processedRows: validationData.processedRows,
+        validationSummary: validationData.validationSummary,
+        conflicts: validationData.conflicts,
         progress: 80,
       }));
 
@@ -312,7 +320,7 @@ export function CSVImporter({
         conflicts: state.conflicts,
         importedCount: state.processedRows.filter(row => row.isValid).length,
         skippedCount: state.processedRows.filter(row => !row.isValid).length,
-        errorCount: state.validationSummary?.errorCount || 0,
+        errorCount: state.validationSummary?.issuesBySeverity.error || 0,
       };
 
       setState(prev => ({
@@ -336,7 +344,9 @@ export function CSVImporter({
       step: 'upload',
       file: null,
       rawData: null,
-      fieldMappings: customMappings.length > 0 ? customMappings : createDefaultFieldMappings(importType),
+      fieldMappings: customMappings.length > 0 ? customMappings : createDefaultFieldMappings(
+        importType === 'full_matrix' ? 'tasks' : importType
+      ),
       processedRows: [],
       validationSummary: null,
       conflicts: [],
@@ -747,7 +757,7 @@ function FieldMappingStep({
 
   const handleMappingUpdate = (index: number, field: keyof CSVFieldMapping, value: any) => {
     const updatedMappings = [...fieldMappings];
-    updatedMappings[index] = { ...updatedMappings[index], [field]: value };
+    updatedMappings[index] = { ...updatedMappings[index], [field]: value } as CSVFieldMapping;
     onMappingChange(updatedMappings);
   };
 
@@ -835,7 +845,17 @@ function FieldMappingStep({
 // Simplified Step Components (for brevity)
 // ============================================================================
 
-function ValidationStep({ onProceed, onBack }: { onProceed: () => void; onBack: () => void }) {
+function ValidationStep({ 
+  validationSummary, 
+  processedRows, 
+  onProceed, 
+  onBack 
+}: { 
+  validationSummary: CSVValidationSummary | null;
+  processedRows: ProcessedCSVRow[];
+  onProceed: () => void; 
+  onBack: () => void; 
+}) {
   return (
     <div className="text-center space-y-4">
       <h2 className="text-2xl font-bold text-gray-900">Validating Data...</h2>
@@ -846,10 +866,12 @@ function ValidationStep({ onProceed, onBack }: { onProceed: () => void; onBack: 
 
 function ConflictResolutionStep({ 
   conflicts, 
+  onConflictsResolved,
   onProceed, 
   onBack 
 }: { 
-  conflicts: CSVConflict[]; 
+  conflicts: CSVConflict[];
+  onConflictsResolved: (resolvedConflicts: CSVConflict[]) => void;
   onProceed: () => void; 
   onBack: () => void;
 }) {
@@ -865,7 +887,13 @@ function ConflictResolutionStep({
   );
 }
 
-function ImportingStep({ progress }: { progress: number }) {
+function ImportingStep({ 
+  progress, 
+  processedRows 
+}: { 
+  progress: number; 
+  processedRows: ProcessedCSVRow[]; 
+}) {
   return (
     <div className="text-center space-y-4">
       <h2 className="text-2xl font-bold text-gray-900">Importing Data...</h2>
@@ -879,9 +907,11 @@ function ImportingStep({ progress }: { progress: number }) {
 
 function ImportCompleteStep({ 
   validationSummary, 
+  conflicts,
   onReset 
 }: { 
   validationSummary: CSVValidationSummary; 
+  conflicts: CSVConflict[];
   onReset: () => void;
 }) {
   return (

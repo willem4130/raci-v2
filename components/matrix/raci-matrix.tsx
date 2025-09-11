@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import React, { useState } from 'react'
 import { trpc } from '@/lib/trpc/client'
 
 interface Task {
@@ -34,14 +34,18 @@ interface RaciMatrixProps {
 }
 
 const RACI_ROLES = {
-  R: { label: 'Responsible', color: 'bg-blue-100 text-blue-800', description: 'Does the work' },
-  A: { label: 'Accountable', color: 'bg-green-100 text-green-800', description: 'Signs off' },
+  R: { label: 'Responsible', color: 'bg-scex-cyan-light text-scex-cyan-dark', description: 'Does the work' },
+  A: { label: 'Accountable', color: 'bg-scex-purple-light text-scex-purple-dark', description: 'Signs off' },
   C: { label: 'Consulted', color: 'bg-yellow-100 text-yellow-800', description: 'Provides input' },
   I: { label: 'Informed', color: 'bg-gray-100 text-gray-800', description: 'Kept informed' },
 } as const
 
 export default function RaciMatrix({ projectId, tasks, stakeholders, assignments }: RaciMatrixProps) {
   const [selectedCell, setSelectedCell] = useState<{ taskId: string; stakeholderId: string } | null>(null)
+  const [selectedCells, setSelectedCells] = useState<Set<string>>(new Set())
+  const [isMultiSelectMode, setIsMultiSelectMode] = useState(false)
+  const [copiedCells, setCopiedCells] = useState<{ taskId: string; stakeholderId: string; role: 'R' | 'A' | 'C' | 'I' }[]>([])
+  const [dragStart, setDragStart] = useState<{ taskId: string; stakeholderId: string } | null>(null)
   
   const createAssignmentMutation = trpc.assignment.create.useMutation({
     onSuccess: () => {
@@ -62,49 +66,287 @@ export default function RaciMatrix({ projectId, tasks, stakeholders, assignments
     }
   })
 
+  // Handle keyboard shortcuts
+  const handleKeyDown = React.useCallback((e: KeyboardEvent) => {
+    if (e.ctrlKey || e.metaKey) {
+      switch (e.key) {
+        case 'c':
+          e.preventDefault()
+          copySelectedCells()
+          break
+        case 'v':
+          e.preventDefault()
+          pasteToSelectedCells()
+          break
+        case 'a':
+          e.preventDefault()
+          // Select all cells
+          const allCells = new Set<string>()
+          tasks.forEach(task => {
+            stakeholders.forEach(stakeholder => {
+              allCells.add(getCellKey(task.id, stakeholder.id))
+            })
+          })
+          setSelectedCells(allCells)
+          setIsMultiSelectMode(true)
+          break
+      }
+    } else if (e.key === 'Delete' || e.key === 'Backspace') {
+      e.preventDefault()
+      deleteSelectedCells()
+    } else if (e.key === 'Escape') {
+      clearSelection()
+      setIsMultiSelectMode(false)
+    }
+  }, [selectedCells, copiedCells, tasks, stakeholders])
+
+  // Add keyboard event listeners
+  React.useEffect(() => {
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [handleKeyDown])
+
   // Helper function to get assignment for a task-stakeholder combination
   const getAssignment = (taskId: string, stakeholderId: string) => {
     return assignments?.find(a => a.taskId === taskId && a.stakeholderId === stakeholderId)
   }
 
+  // Helper function to create cell key
+  const getCellKey = (taskId: string, stakeholderId: string) => `${taskId}-${stakeholderId}`
+
+  // Helper function to check if cell is selected
+  const isCellSelected = (taskId: string, stakeholderId: string) => {
+    return selectedCells.has(getCellKey(taskId, stakeholderId))
+  }
+
+  // Toggle cell selection
+  const toggleCellSelection = (taskId: string, stakeholderId: string) => {
+    const cellKey = getCellKey(taskId, stakeholderId)
+    const newSelection = new Set(selectedCells)
+    
+    if (newSelection.has(cellKey)) {
+      newSelection.delete(cellKey)
+    } else {
+      newSelection.add(cellKey)
+    }
+    
+    setSelectedCells(newSelection)
+  }
+
+  // Clear all selections
+  const clearSelection = () => {
+    setSelectedCells(new Set())
+    setSelectedCell(null)
+  }
+
+  // Copy selected cells
+  const copySelectedCells = () => {
+    const copied = Array.from(selectedCells).map(cellKey => {
+      const parts = cellKey.split('-')
+      if (parts.length !== 2) return null
+      const [taskId, stakeholderId] = parts
+      if (!taskId || !stakeholderId) return null
+      const assignment = getAssignment(taskId, stakeholderId)
+      return {
+        taskId,
+        stakeholderId,
+        role: assignment?.role || 'R' as 'R' | 'A' | 'C' | 'I'
+      }
+    }).filter((cell): cell is { taskId: string; stakeholderId: string; role: 'R' | 'A' | 'C' | 'I' } => 
+      cell !== null && !!cell.taskId && !!cell.stakeholderId && getAssignment(cell.taskId, cell.stakeholderId) !== null
+    )
+    
+    setCopiedCells(copied)
+  }
+
+  // Paste to selected cells
+  const pasteToSelectedCells = () => {
+    if (copiedCells.length === 0 || selectedCells.size === 0) return
+
+    const selectedArray = Array.from(selectedCells)
+    
+    // If we have the same number of copied and selected cells, paste 1:1
+    if (copiedCells.length === selectedArray.length) {
+      copiedCells.forEach((copiedCell, index) => {
+        const selectedCell = selectedArray[index]
+        if (!selectedCell) return
+        const parts = selectedCell.split('-')
+        if (parts.length !== 2) return
+        const [taskId, stakeholderId] = parts
+        if (!taskId || !stakeholderId) return
+        const existingAssignment = getAssignment(taskId, stakeholderId)
+        
+        if (existingAssignment) {
+          updateAssignmentMutation.mutate({
+            taskId,
+            stakeholderId,
+            role: copiedCell.role
+          })
+        } else {
+          createAssignmentMutation.mutate({
+            matrixId: projectId,
+            taskId,
+            stakeholderId,
+            role: copiedCell.role
+          })
+        }
+      })
+    } else if (copiedCells.length === 1 && copiedCells[0]) {
+      // If only one cell is copied, paste that role to all selected cells
+      const copiedRole = copiedCells[0].role
+      selectedArray.forEach(cellKey => {
+        const parts = cellKey.split('-')
+        if (parts.length !== 2) return
+        const [taskId, stakeholderId] = parts
+        if (!taskId || !stakeholderId) return
+        const existingAssignment = getAssignment(taskId, stakeholderId)
+        
+        if (existingAssignment) {
+          updateAssignmentMutation.mutate({
+            taskId,
+            stakeholderId,
+            role: copiedRole
+          })
+        } else {
+          createAssignmentMutation.mutate({
+            matrixId: projectId,
+            taskId,
+            stakeholderId,
+            role: copiedRole
+          })
+        }
+      })
+    }
+  }
+
+  // Delete selected assignments
+  const deleteSelectedCells = () => {
+    Array.from(selectedCells).forEach(cellKey => {
+      const parts = cellKey.split('-')
+      if (parts.length !== 2) return
+      const [taskId, stakeholderId] = parts
+      if (!taskId || !stakeholderId) return
+      const assignment = getAssignment(taskId, stakeholderId)
+      if (assignment) {
+        deleteAssignmentMutation.mutate({ taskId, stakeholderId })
+      }
+    })
+    clearSelection()
+  }
+
+
   // Handle cell click to assign/update RACI role
-  const handleCellClick = (taskId: string, stakeholderId: string) => {
-    setSelectedCell({ taskId, stakeholderId })
+  const handleCellClick = (taskId: string, stakeholderId: string, event?: React.MouseEvent) => {
+    if (event && (event.ctrlKey || event.metaKey)) {
+      // Multi-select mode with Ctrl/Cmd + click
+      toggleCellSelection(taskId, stakeholderId)
+      setIsMultiSelectMode(true)
+    } else if (event && event.shiftKey && selectedCell) {
+      // Range select mode with Shift + click
+      const startTaskIndex = tasks.findIndex(t => t.id === selectedCell.taskId)
+      const endTaskIndex = tasks.findIndex(t => t.id === taskId)
+      const startStakeholderIndex = stakeholders.findIndex(s => s.id === selectedCell.stakeholderId)
+      const endStakeholderIndex = stakeholders.findIndex(s => s.id === stakeholderId)
+      
+      const newSelection = new Set(selectedCells)
+      
+      for (let i = Math.min(startTaskIndex, endTaskIndex); i <= Math.max(startTaskIndex, endTaskIndex); i++) {
+        for (let j = Math.min(startStakeholderIndex, endStakeholderIndex); j <= Math.max(startStakeholderIndex, endStakeholderIndex); j++) {
+          const task = tasks[i]
+          const stakeholder = stakeholders[j]
+          if (task && stakeholder) {
+            newSelection.add(getCellKey(task.id, stakeholder.id))
+          }
+        }
+      }
+      
+      setSelectedCells(newSelection)
+      setIsMultiSelectMode(true)
+    } else {
+      // Regular single cell selection
+      if (!isMultiSelectMode) {
+        setSelectedCell({ taskId, stakeholderId })
+        setSelectedCells(new Set([getCellKey(taskId, stakeholderId)]))
+      }
+    }
   }
 
   // Handle role assignment
   const handleRoleAssign = (role: 'R' | 'A' | 'C' | 'I') => {
-    if (!selectedCell) return
+    if (!projectId) {
+      console.error('Cannot assign role: missing projectId');
+      return;
+    }
 
-    const existingAssignment = getAssignment(selectedCell.taskId, selectedCell.stakeholderId)
-    
-    if (existingAssignment) {
-      if (existingAssignment.role === role) {
-        // Same role clicked, remove assignment
-        deleteAssignmentMutation.mutate({ 
-          taskId: existingAssignment.taskId, 
-          stakeholderId: existingAssignment.stakeholderId 
-        })
+    // If we're in multi-select mode, apply to all selected cells
+    if (isMultiSelectMode && selectedCells.size > 0) {
+      Array.from(selectedCells).forEach(cellKey => {
+        const parts = cellKey.split('-')
+        if (parts.length !== 2) return
+        const [taskId, stakeholderId] = parts
+        if (!taskId || !stakeholderId) return
+        const existingAssignment = getAssignment(taskId, stakeholderId)
+        
+        if (existingAssignment) {
+          if (existingAssignment.role === role) {
+            // Same role clicked, remove assignment
+            deleteAssignmentMutation.mutate({ 
+              taskId: existingAssignment.taskId, 
+              stakeholderId: existingAssignment.stakeholderId 
+            })
+          } else {
+            // Different role, update assignment
+            updateAssignmentMutation.mutate({
+              taskId: existingAssignment.taskId,
+              stakeholderId: existingAssignment.stakeholderId,
+              role: role
+            })
+          }
+        } else {
+          // No assignment exists, create new one
+          createAssignmentMutation.mutate({
+            taskId,
+            stakeholderId,
+            matrixId: projectId,
+            role: role,
+          })
+        }
+      })
+      
+      // Clear selection after bulk assignment
+      clearSelection()
+      setIsMultiSelectMode(false)
+    } else if (selectedCell) {
+      // Single cell assignment (existing behavior)
+      const existingAssignment = getAssignment(selectedCell.taskId, selectedCell.stakeholderId)
+      
+      if (existingAssignment) {
+        if (existingAssignment.role === role) {
+          // Same role clicked, remove assignment
+          deleteAssignmentMutation.mutate({ 
+            taskId: existingAssignment.taskId, 
+            stakeholderId: existingAssignment.stakeholderId 
+          })
+        } else {
+          // Different role, update assignment
+          updateAssignmentMutation.mutate({
+            taskId: existingAssignment.taskId,
+            stakeholderId: existingAssignment.stakeholderId,
+            role: role
+          })
+        }
       } else {
-        // Different role, update assignment
-        updateAssignmentMutation.mutate({
-          taskId: existingAssignment.taskId,
-          stakeholderId: existingAssignment.stakeholderId,
-          role: role
+        // No assignment exists, create new one
+        createAssignmentMutation.mutate({
+          taskId: selectedCell.taskId,
+          stakeholderId: selectedCell.stakeholderId,
+          matrixId: projectId,
+          role: role,
         })
       }
-    } else {
-      // No assignment exists, create new one
-      createAssignmentMutation.mutate({
-        taskId: selectedCell.taskId,
-        stakeholderId: selectedCell.stakeholderId,
-        matrixId: projectId,
-        role: role,
-        createdBy: 'user-temp-id' // TODO: Get from authentication context
-      })
+      
+      setSelectedCell(null)
     }
-    
-    setSelectedCell(null)
   }
 
   if (!tasks?.length || !stakeholders?.length) {
@@ -144,6 +386,88 @@ export default function RaciMatrix({ projectId, tasks, stakeholders, assignments
               </div>
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* Bulk Operations Toolbar */}
+      {(isMultiSelectMode || selectedCells.size > 0) && (
+        <div className="bg-scex-purple-light border border-scex-purple rounded-lg p-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <div className="text-sm text-scex-purple-dark">
+                <span className="font-medium">{selectedCells.size}</span> cells selected
+              </div>
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={copySelectedCells}
+                  disabled={selectedCells.size === 0}
+                  className="inline-flex items-center px-3 py-1.5 text-xs font-medium text-scex-purple bg-white border border-scex-purple rounded-md hover:bg-scex-purple-light transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                  </svg>
+                  Copy (Ctrl+C)
+                </button>
+                <button
+                  onClick={pasteToSelectedCells}
+                  disabled={copiedCells.length === 0 || selectedCells.size === 0}
+                  className="inline-flex items-center px-3 py-1.5 text-xs font-medium text-scex-purple bg-white border border-scex-purple rounded-md hover:bg-scex-purple-light transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                  </svg>
+                  Paste (Ctrl+V)
+                  {copiedCells.length > 0 && <span className="ml-1">({copiedCells.length})</span>}
+                </button>
+                <button
+                  onClick={deleteSelectedCells}
+                  disabled={selectedCells.size === 0}
+                  className="inline-flex items-center px-3 py-1.5 text-xs font-medium text-red-600 bg-white border border-red-300 rounded-md hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                  Delete (Del)
+                </button>
+              </div>
+            </div>
+            <button
+              onClick={() => {
+                clearSelection()
+                setIsMultiSelectMode(false)
+              }}
+              className="text-xs text-gray-500 hover:text-gray-700 transition-colors"
+            >
+              Clear selection (Esc)
+            </button>
+          </div>
+          <div className="mt-3 text-xs text-scex-purple-dark">
+            <strong>Tip:</strong> Hold Ctrl/Cmd to multi-select • Hold Shift to range select • Ctrl+A to select all
+          </div>
+        </div>
+      )}
+
+      {/* Multi-select Mode Toggle */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center space-x-4">
+          <button
+            onClick={() => setIsMultiSelectMode(!isMultiSelectMode)}
+            className={`inline-flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+              isMultiSelectMode
+                ? 'text-scex-purple bg-scex-purple-light border border-scex-purple'
+                : 'text-gray-700 bg-white border border-gray-300 hover:bg-gray-50'
+            }`}
+          >
+            <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            {isMultiSelectMode ? 'Exit Multi-Select' : 'Multi-Select Mode'}
+          </button>
+          {isMultiSelectMode && (
+            <div className="text-xs text-gray-500">
+              Click cells to select • Use Ctrl+C/V for copy/paste • Del to delete
+            </div>
+          )}
         </div>
       </div>
 
@@ -191,7 +515,7 @@ export default function RaciMatrix({ projectId, tasks, stakeholders, assignments
                         </span>
                         <span className={`px-2 py-1 text-xs rounded-full ${
                           task.status === 'completed' ? 'bg-green-100 text-green-800' :
-                          task.status === 'in_progress' ? 'bg-blue-100 text-blue-800' :
+                          task.status === 'in_progress' ? 'bg-scex-cyan-light text-scex-cyan-dark' :
                           task.status === 'cancelled' ? 'bg-red-100 text-red-800' :
                           'bg-gray-100 text-gray-800'
                         }`}>
@@ -203,18 +527,24 @@ export default function RaciMatrix({ projectId, tasks, stakeholders, assignments
                   {stakeholders.map((stakeholder) => {
                     const assignment = getAssignment(task.id, stakeholder.id)
                     const isSelected = selectedCell?.taskId === task.id && selectedCell?.stakeholderId === stakeholder.id
+                    const isMultiSelected = isCellSelected(task.id, stakeholder.id)
                     
                     return (
                       <td key={stakeholder.id} className="px-3 py-3 text-center border-r border-gray-200">
                         <button
-                          onClick={() => handleCellClick(task.id, stakeholder.id)}
-                          className={`w-10 h-10 rounded-md flex items-center justify-center text-sm font-medium transition-all ${
+                          onClick={(e) => handleCellClick(task.id, stakeholder.id, e)}
+                          className={`w-10 h-10 rounded-md flex items-center justify-center text-sm font-medium transition-all relative ${
                             assignment 
                               ? `${RACI_ROLES[assignment.role].color} hover:opacity-80` 
                               : 'bg-gray-100 hover:bg-gray-200 text-gray-400'
-                          } ${isSelected ? 'ring-2 ring-blue-500' : ''}`}
+                          } ${isSelected && !isMultiSelectMode ? 'ring-2 ring-scex-cyan' : ''} ${
+                            isMultiSelected ? 'ring-2 ring-scex-purple shadow-lg' : ''
+                          }`}
                         >
                           {assignment ? assignment.role : '+'}
+                          {isMultiSelected && (
+                            <div className="absolute -top-1 -right-1 w-3 h-3 bg-scex-purple rounded-full border-2 border-white"></div>
+                          )}
                         </button>
                       </td>
                     )
@@ -227,12 +557,20 @@ export default function RaciMatrix({ projectId, tasks, stakeholders, assignments
       </div>
 
       {/* Role Selection Popup */}
-      {selectedCell && (
+      {(selectedCell || (isMultiSelectMode && selectedCells.size > 0)) && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Assign RACI Role</h3>
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">
+              {isMultiSelectMode && selectedCells.size > 0 
+                ? `Assign RACI Role to ${selectedCells.size} Cells` 
+                : 'Assign RACI Role'
+              }
+            </h3>
             <p className="text-sm text-gray-600 mb-4">
-              Select a role for this task-stakeholder combination, or click the same role to remove the assignment.
+              {isMultiSelectMode && selectedCells.size > 0
+                ? `Select a role to apply to all ${selectedCells.size} selected cells, or click the same role to remove assignments.`
+                : 'Select a role for this task-stakeholder combination, or click the same role to remove the assignment.'
+              }
             </p>
             
             <div className="grid grid-cols-2 gap-3 mb-6">
@@ -251,27 +589,44 @@ export default function RaciMatrix({ projectId, tasks, stakeholders, assignments
 
             <div className="flex gap-3">
               <button
-                onClick={() => setSelectedCell(null)}
+                onClick={() => {
+                  setSelectedCell(null)
+                  if (isMultiSelectMode) {
+                    clearSelection()
+                  }
+                }}
                 className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
               >
                 Cancel
               </button>
-              {getAssignment(selectedCell.taskId, selectedCell.stakeholderId) && (
+              {(isMultiSelectMode && selectedCells.size > 0) ? (
                 <button
                   onClick={() => {
-                    const assignment = getAssignment(selectedCell.taskId, selectedCell.stakeholderId)
-                    if (assignment) {
-                      deleteAssignmentMutation.mutate({ 
-                        taskId: assignment.taskId, 
-                        stakeholderId: assignment.stakeholderId 
-                      })
-                    }
-                    setSelectedCell(null)
+                    deleteSelectedCells()
+                    setIsMultiSelectMode(false)
                   }}
                   className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
                 >
-                  Remove Assignment
+                  Remove All Assignments
                 </button>
+              ) : (
+                selectedCell && getAssignment(selectedCell.taskId, selectedCell.stakeholderId) && (
+                  <button
+                    onClick={() => {
+                      const assignment = getAssignment(selectedCell.taskId, selectedCell.stakeholderId)
+                      if (assignment) {
+                        deleteAssignmentMutation.mutate({ 
+                          taskId: assignment.taskId, 
+                          stakeholderId: assignment.stakeholderId 
+                        })
+                      }
+                      setSelectedCell(null)
+                    }}
+                    className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+                  >
+                    Remove Assignment
+                  </button>
+                )
               )}
             </div>
           </div>

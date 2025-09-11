@@ -140,10 +140,13 @@ export class TitlePageTemplate implements PDFPageTemplate {
     const rightColumnX = PDFLayout.PAGE.WIDTH / 2;
 
     for (let i = 0; i < stats.length; i++) {
+      const stat = stats[i];
+      if (!stat) continue;
+      
       const x = i % 2 === 0 ? leftColumnX : rightColumnX;
       if (i % 2 === 0 && i > 0) currentY += PDFElements.TITLE_PAGE.LINE_SPACING;
       
-      doc.text(`${stats[i].label} ${stats[i].value}`, x, currentY);
+      doc.text(`${stat.label} ${stat.value}`, x, currentY);
     }
 
     // Generation timestamp
@@ -254,6 +257,8 @@ export class MatrixTableTemplate implements PDFPageTemplate {
     const pageRows = this.tasks.slice(pageBreak.startRow, pageBreak.endRow + 1);
     for (let i = 0; i < pageRows.length; i++) {
       const task = pageRows[i];
+      if (!task) continue;
+      
       const actualRowIndex = pageBreak.startRow + i;
       
       this.renderTableRow(

@@ -7,7 +7,7 @@
 
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
-import { createTRPCRouter, protectedProcedure } from '../trpc';
+import { createTRPCRouter, protectedProcedure } from '../trpc-base';
 import { PaginationParamsSchema } from '../../../lib/validation/schemas';
 import { 
   AuditActionType, 

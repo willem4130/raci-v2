@@ -7,7 +7,7 @@
 
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
-import { createTRPCRouter, protectedProcedure, publicProcedure } from '../trpc';
+import { createTRPCRouter, protectedProcedure, publicProcedure } from '../trpc-base';
 import {
   RaciTemplateSchema,
   CreateTemplateInputSchema,
@@ -73,12 +73,17 @@ const loadBuiltInTemplates = async (): Promise<RaciTemplate[]> => {
       templateData.createdAt = new Date(templateData.createdAt);
       templateData.updatedAt = new Date(templateData.updatedAt);
       
+      // Handle null organizationId by converting to undefined
+      if (templateData.organizationId === null) {
+        templateData.organizationId = undefined;
+      }
+      
       // Validate the template data
       const validatedTemplate = RaciTemplateSchema.parse(templateData);
-      templates.push(validatedTemplate);
+      templates.push(validatedTemplate as RaciTemplate);
       
       // Cache the template
-      templateCache.set(validatedTemplate.id, validatedTemplate);
+      templateCache.set(validatedTemplate.id, validatedTemplate as RaciTemplate);
     } catch (error) {
       console.error(`Failed to load template ${category}:`, error);
     }
@@ -502,7 +507,25 @@ export const templatesRouter = createTRPCRouter({
     .input(TemplateQuerySchema)
     .query(async ({ input }): Promise<TemplateGalleryResponse> => {
       try {
-        return await getTemplatesWithFilters(input);
+        // Transform the flat input into the expected nested structure
+        const queryInput = {
+          filters: {
+            category: input.category ? [input.category] : undefined,
+            tags: input.tags || undefined,
+            complexity: undefined,
+            status: undefined,
+            isBuiltIn: undefined,
+            isPublic: undefined,
+            minRating: undefined,
+            search: input.search || undefined
+          },
+          sortBy: input.sortBy || 'name',
+          sortOrder: input.sortOrder || 'desc',
+          page: input.page || 1,
+          limit: input.limit || 10
+        };
+        
+        return await getTemplatesWithFilters(queryInput);
       } catch (error) {
         throw new TRPCError({
           code: 'INTERNAL_SERVER_ERROR',
@@ -610,9 +633,9 @@ export const templatesRouter = createTRPCRouter({
         const validatedTemplate = RaciTemplateSchema.parse(template);
         
         // Cache the template
-        templateCache.set(templateId, validatedTemplate);
+        templateCache.set(templateId, validatedTemplate as RaciTemplate);
         
-        return validatedTemplate;
+        return validatedTemplate as RaciTemplate;
       } catch (error) {
         throw new TRPCError({
           code: 'INTERNAL_SERVER_ERROR',
@@ -672,9 +695,9 @@ export const templatesRouter = createTRPCRouter({
         };
         
         const validatedTemplate = RaciTemplateSchema.parse(updatedTemplate);
-        templateCache.set(input.id, validatedTemplate);
+        templateCache.set(input.id, validatedTemplate as RaciTemplate);
         
-        return validatedTemplate;
+        return validatedTemplate as RaciTemplate;
       } catch (error) {
         throw new TRPCError({
           code: 'INTERNAL_SERVER_ERROR',

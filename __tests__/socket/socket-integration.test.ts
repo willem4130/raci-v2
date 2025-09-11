@@ -48,8 +48,11 @@ describe('Socket.io Real-time Collaboration System', () => {
     
     socketServer?.close();
     
-    await new Promise<void>((resolve) => {
-      httpServer.close(resolve);
+    await new Promise<void>((resolve, reject) => {
+      httpServer.close((err) => {
+        if (err) reject(err);
+        else resolve();
+      });
     });
   });
 

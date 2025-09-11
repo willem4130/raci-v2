@@ -85,9 +85,9 @@ export const useTemplateGallery = (options: UseTemplateGalleryOptions = {}): Use
     refetch
   } = trpc.templates.getTemplateGallery.useQuery(queryInput, {
     enabled: options.enabled !== false,
-    keepPreviousData: true,
+    placeholderData: (previousData) => previousData,
     staleTime: 5 * 60 * 1000, // 5 minutes
-    cacheTime: 10 * 60 * 1000, // 10 minutes
+    gcTime: 10 * 60 * 1000, // 10 minutes
   });
 
   const updateFilters = useCallback((newFilters: Partial<TemplateFilters>) => {
@@ -108,7 +108,7 @@ export const useTemplateGallery = (options: UseTemplateGalleryOptions = {}): Use
   }, [data?.hasMore]);
 
   return {
-    templates: data?.templates || [],
+    templates: (data?.templates || []) as unknown as RaciTemplate[],
     total: data?.total || 0,
     page: data?.page || 1,
     limit: data?.limit || limit,
@@ -148,7 +148,7 @@ export const useTemplate = (id: string | undefined): UseTemplateReturn => {
     {
       enabled: !!id,
       staleTime: 10 * 60 * 1000, // 10 minutes
-      cacheTime: 30 * 60 * 1000, // 30 minutes
+      gcTime: 30 * 60 * 1000, // 30 minutes
     }
   );
 
@@ -185,7 +185,7 @@ export const useTemplatePreview = (id: string | undefined): UseTemplatePreviewRe
     {
       enabled: !!id,
       staleTime: 5 * 60 * 1000, // 5 minutes
-      cacheTime: 15 * 60 * 1000, // 15 minutes
+      gcTime: 15 * 60 * 1000, // 15 minutes
     }
   );
 
@@ -217,7 +217,7 @@ export const useTemplateCategories = (): UseTemplateCategoriesReturn => {
     error
   } = trpc.templates.getCategories.useQuery(undefined, {
     staleTime: 30 * 60 * 1000, // 30 minutes
-    cacheTime: 60 * 60 * 1000, // 1 hour
+    gcTime: 60 * 60 * 1000, // 1 hour
   });
 
   return {
@@ -251,7 +251,7 @@ export const usePopularTemplates = (limit: number = 5): UsePopularTemplatesRetur
     { limit },
     {
       staleTime: 15 * 60 * 1000, // 15 minutes
-      cacheTime: 30 * 60 * 1000, // 30 minutes
+      gcTime: 30 * 60 * 1000, // 30 minutes
     }
   );
 
@@ -280,18 +280,20 @@ export const useCreateTemplate = (): UseCreateTemplateReturn => {
   const queryClient = useQueryClient();
   
   const mutation = trpc.templates.createTemplate.useMutation({
-    onSuccess: (newTemplate) => {
-      // Invalidate and refetch template gallery
-      queryClient.invalidateQueries(['templates', 'getTemplateGallery']);
-      
-      // Add the new template to cache
-      queryClient.setQueryData(
-        ['templates', 'getTemplateById', { id: newTemplate.id }],
-        newTemplate
-      );
-      
-      // Update popular templates if needed
-      queryClient.invalidateQueries(['templates', 'getPopularTemplates']);
+    onSettled: (newTemplate) => {
+      if (newTemplate) {
+        // Invalidate and refetch template gallery
+        queryClient.invalidateQueries({ queryKey: ['templates', 'getTemplateGallery'] });
+        
+        // Add the new template to cache
+        queryClient.setQueryData(
+          ['templates', 'getTemplateById', { id: newTemplate.id }],
+          newTemplate
+        );
+        
+        // Update popular templates if needed
+        queryClient.invalidateQueries({ queryKey: ['templates', 'getPopularTemplates'] });
+      }
     },
     onError: (error) => {
       console.error('Failed to create template:', error);
@@ -300,7 +302,7 @@ export const useCreateTemplate = (): UseCreateTemplateReturn => {
 
   return {
     createTemplate: mutation.mutateAsync,
-    isLoading: mutation.isLoading,
+    isLoading: mutation.isPending,
     isError: mutation.isError,
     error: mutation.error as Error | null,
     isSuccess: mutation.isSuccess
@@ -323,7 +325,8 @@ export const useUpdateTemplate = (): UseUpdateTemplateReturn => {
   const queryClient = useQueryClient();
   
   const mutation = trpc.templates.updateTemplate.useMutation({
-    onSuccess: (updatedTemplate) => {
+    onSettled: (updatedTemplate) => {
+      if (updatedTemplate) {
       // Update the specific template in cache
       queryClient.setQueryData(
         ['templates', 'getTemplateById', { id: updatedTemplate.id }],
@@ -331,10 +334,11 @@ export const useUpdateTemplate = (): UseUpdateTemplateReturn => {
       );
       
       // Invalidate template gallery to reflect changes
-      queryClient.invalidateQueries(['templates', 'getTemplateGallery']);
+      queryClient.invalidateQueries({ queryKey: ['templates', 'getTemplateGallery'] });
       
-      // Invalidate preview if it exists
-      queryClient.invalidateQueries(['templates', 'getTemplatePreview', { id: updatedTemplate.id }]);
+        // Invalidate preview if it exists
+        queryClient.invalidateQueries({ queryKey: ['templates', 'getTemplatePreview', { id: updatedTemplate.id }] });
+      }
     },
     onError: (error) => {
       console.error('Failed to update template:', error);
@@ -343,7 +347,7 @@ export const useUpdateTemplate = (): UseUpdateTemplateReturn => {
 
   return {
     updateTemplate: (id, updates) => mutation.mutateAsync({ id, updates }),
-    isLoading: mutation.isLoading,
+    isLoading: mutation.isPending,
     isError: mutation.isError,
     error: mutation.error as Error | null,
     isSuccess: mutation.isSuccess
@@ -366,15 +370,17 @@ export const useDeleteTemplate = (): UseDeleteTemplateReturn => {
   const queryClient = useQueryClient();
   
   const mutation = trpc.templates.deleteTemplate.useMutation({
-    onSuccess: (_, variables) => {
+    onSettled: (_, error, variables) => {
+      if (!error) {
       // Remove template from all relevant caches
-      queryClient.removeQueries(['templates', 'getTemplateById', { id: variables.id }]);
-      queryClient.removeQueries(['templates', 'getTemplatePreview', { id: variables.id }]);
+      queryClient.removeQueries({ queryKey: ['templates', 'getTemplateById', { id: variables.id }] });
+      queryClient.removeQueries({ queryKey: ['templates', 'getTemplatePreview', { id: variables.id }] });
       
-      // Invalidate template gallery
-      queryClient.invalidateQueries(['templates', 'getTemplateGallery']);
-      queryClient.invalidateQueries(['templates', 'getPopularTemplates']);
-      queryClient.invalidateQueries(['templates', 'getCategories']);
+        // Invalidate template gallery
+        queryClient.invalidateQueries({ queryKey: ['templates', 'getTemplateGallery'] });
+        queryClient.invalidateQueries({ queryKey: ['templates', 'getPopularTemplates'] });
+        queryClient.invalidateQueries({ queryKey: ['templates', 'getCategories'] });
+      }
     },
     onError: (error) => {
       console.error('Failed to delete template:', error);
@@ -382,8 +388,8 @@ export const useDeleteTemplate = (): UseDeleteTemplateReturn => {
   });
 
   return {
-    deleteTemplate: mutation.mutateAsync,
-    isLoading: mutation.isLoading,
+    deleteTemplate: async (id: string) => mutation.mutateAsync({ id }),
+    isLoading: mutation.isPending,
     isError: mutation.isError,
     error: mutation.error as Error | null,
     isSuccess: mutation.isSuccess
@@ -408,7 +414,8 @@ export const useApplyTemplate = (): UseApplyTemplateReturn => {
   const [result, setResult] = useState<TemplateApplicationResult | null>(null);
   
   const mutation = trpc.templates.applyTemplate.useMutation({
-    onSuccess: (applicationResult) => {
+    onSettled: (applicationResult) => {
+      if (applicationResult) {
       setResult(applicationResult);
       
       // Update template usage count optimistically
@@ -423,8 +430,9 @@ export const useApplyTemplate = (): UseApplyTemplateReturn => {
         }
       );
       
-      // Invalidate popular templates to reflect usage change
-      queryClient.invalidateQueries(['templates', 'getPopularTemplates']);
+        // Invalidate popular templates to reflect usage change
+        queryClient.invalidateQueries({ queryKey: ['templates', 'getPopularTemplates'] });
+      }
     },
     onError: (error) => {
       console.error('Failed to apply template:', error);
@@ -435,7 +443,7 @@ export const useApplyTemplate = (): UseApplyTemplateReturn => {
   return {
     applyTemplate: (templateId, customization) => 
       mutation.mutateAsync({ templateId, customization }),
-    isLoading: mutation.isLoading,
+    isLoading: mutation.isPending,
     isError: mutation.isError,
     error: mutation.error as Error | null,
     isSuccess: mutation.isSuccess,
@@ -459,7 +467,8 @@ export const useRateTemplate = (): UseRateTemplateReturn => {
   const queryClient = useQueryClient();
   
   const mutation = trpc.templates.rateTemplate.useMutation({
-    onSuccess: (_, variables) => {
+    onSettled: (_, error, variables) => {
+      if (!error) {
       // Update template rating optimistically
       queryClient.setQueryData(
         ['templates', 'getTemplateById', { id: variables.templateId }],
@@ -477,10 +486,11 @@ export const useRateTemplate = (): UseRateTemplateReturn => {
           }
           return oldData;
         }
-      );
-      
-      // Invalidate template gallery to reflect rating change
-      queryClient.invalidateQueries(['templates', 'getTemplateGallery']);
+        );
+        
+        // Invalidate template gallery to reflect rating change
+        queryClient.invalidateQueries({ queryKey: ['templates', 'getTemplateGallery'] });
+      }
     },
     onError: (error) => {
       console.error('Failed to rate template:', error);
@@ -490,7 +500,7 @@ export const useRateTemplate = (): UseRateTemplateReturn => {
   return {
     rateTemplate: (templateId, rating, review) => 
       mutation.mutateAsync({ templateId, rating, review }),
-    isLoading: mutation.isLoading,
+    isLoading: mutation.isPending,
     isError: mutation.isError,
     error: mutation.error as Error | null,
     isSuccess: mutation.isSuccess
@@ -524,7 +534,7 @@ export const useTemplateAnalytics = (
     {
       enabled: !!templateId,
       staleTime: 5 * 60 * 1000, // 5 minutes
-      cacheTime: 15 * 60 * 1000, // 15 minutes
+      gcTime: 15 * 60 * 1000, // 15 minutes
     }
   );
 
@@ -633,20 +643,4 @@ export const useTemplateSearch = (): UseTemplateSearchReturn => {
   };
 };
 
-// Export all hooks and types
-export type {
-  UseTemplateGalleryOptions,
-  UseTemplateGalleryReturn,
-  UseTemplateReturn,
-  UseTemplatePreviewReturn,
-  UseTemplateCategoriesReturn,
-  UsePopularTemplatesReturn,
-  UseCreateTemplateReturn,
-  UseUpdateTemplateReturn,
-  UseDeleteTemplateReturn,
-  UseApplyTemplateReturn,
-  UseRateTemplateReturn,
-  UseTemplateAnalyticsReturn,
-  UseTemplateManagementReturn,
-  UseTemplateSearchReturn
-};
+// All types are already exported inline with their definitions

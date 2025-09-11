@@ -20,8 +20,8 @@ export function TRPCProvider({ children }: PropsWithChildren) {
         queries: {
           // Stale time of 5 minutes for audit data
           staleTime: 5 * 60 * 1000,
-          // Cache time of 10 minutes
-          cacheTime: 10 * 60 * 1000,
+          // Garbage collection time of 10 minutes
+          gcTime: 10 * 60 * 1000,
           // Retry failed requests up to 3 times
           retry: 3,
           // Don't refetch on window focus for audit data

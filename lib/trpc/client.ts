@@ -30,7 +30,6 @@ function getBaseUrl() {
  * tRPC client configuration
  */
 export const trpcClient = trpc.createClient({
-  transformer: superjson,
   links: [
     loggerLink({
       enabled: (opts) =>
@@ -39,6 +38,7 @@ export const trpcClient = trpc.createClient({
     }),
     httpBatchLink({
       url: `${getBaseUrl()}/api/trpc`,
+      transformer: superjson,
       headers() {
         return {
           // Add authentication headers here when needed

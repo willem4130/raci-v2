@@ -492,15 +492,6 @@ export class CSVParser {
             metadata: this.createMetadata(results.data.length, results.data.length),
           });
         },
-        error: (error) => {
-          resolve({
-            success: false,
-            data: null,
-            error: error.message,
-            warnings,
-            metadata: this.createMetadata(0, 0),
-          });
-        },
         step: (row) => {
           rowCount++;
           if (rowCount % this.config.batchConfig.batchSize === 0) {
@@ -512,7 +503,7 @@ export class CSVParser {
         },
       };
 
-      Papa.parse(file, papaConfig);
+      Papa.parse(file, papaConfig as any);
     });
   }
 

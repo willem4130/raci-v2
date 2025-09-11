@@ -9,7 +9,7 @@
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { useSocket } from '@/lib/socket/client';
-import { AuthData, ConnectionStatus, SocketError } from '@/types/socket';
+import type { AuthData, ConnectionStatus, SocketError } from '@/types/socket';
 
 interface SocketContextValue {
   isConnected: boolean;

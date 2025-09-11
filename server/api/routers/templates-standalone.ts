@@ -20,7 +20,6 @@ import {
   TemplateGalleryResponse,
   TemplateCategory,
   TemplateAnalytics,
-  TemplateVersionInfo,
 } from '../../../types/templates';
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -51,10 +50,15 @@ const loadTemplateFromFile = (fileName: string): RaciTemplate => {
     const jsonContent = readFileSync(filePath, 'utf-8');
     const template = JSON.parse(jsonContent);
     
+    // Handle null organizationId by converting to undefined
+    if (template.organizationId === null) {
+      template.organizationId = undefined;
+    }
+    
     // Validate template structure
     const validatedTemplate = RaciTemplateSchema.parse(template);
     console.log(`Successfully loaded template: ${template.name}`);
-    return validatedTemplate;
+    return validatedTemplate as RaciTemplate;
   } catch (error) {
     console.error(`Failed to load template ${fileName}:`, error);
     throw new TRPCError({
@@ -92,10 +96,8 @@ const loadPrebuiltTemplates = (): RaciTemplate[] => {
         estimatedHours: 40,
         tags: ['planning'],
         order: 1,
-        metadata: {
-          phase: 'planning',
-          deliverables: ['Project Charter', 'Requirements Document']
-        }
+        phase: 'planning',
+        deliverables: ['Project Charter', 'Requirements Document']
       },
       {
         id: 'task-002',
@@ -106,10 +108,8 @@ const loadPrebuiltTemplates = (): RaciTemplate[] => {
         estimatedHours: 60,
         tags: ['design', 'architecture'],
         order: 2,
-        metadata: {
-          phase: 'design',
-          deliverables: ['Technical Specification', 'Architecture Diagram']
-        }
+        phase: 'design',
+        deliverables: ['Technical Specification', 'Architecture Diagram']
       }
     ],
     stakeholders: [
@@ -118,16 +118,16 @@ const loadPrebuiltTemplates = (): RaciTemplate[] => {
         name: 'Product Owner',
         role: 'business_owner',
         department: 'product',
-        email: 'po@company.com',
-        color: '#3b82f6'
+        color: '#3b82f6',
+        order: 1
       },
       {
         id: 'stakeholder-002',
         name: 'Tech Lead',
         role: 'architect',
         department: 'engineering',
-        email: 'techlead@company.com',
-        color: '#10b981'
+        color: '#10b981',
+        order: 2
       }
     ],
     assignments: [
@@ -135,34 +135,53 @@ const loadPrebuiltTemplates = (): RaciTemplate[] => {
         id: 'assignment-001',
         taskId: 'task-001',
         stakeholderId: 'stakeholder-001',
-        role: 'A'
+        role: 'A',
+        isRequired: true
       },
       {
         id: 'assignment-002',
         taskId: 'task-001',
         stakeholderId: 'stakeholder-002',
-        role: 'C'
+        role: 'C',
+        isRequired: true
       },
       {
         id: 'assignment-003',
         taskId: 'task-002',
         stakeholderId: 'stakeholder-002',
-        role: 'R'
+        role: 'R',
+        isRequired: true
       },
       {
         id: 'assignment-004',
         taskId: 'task-002',
         stakeholderId: 'stakeholder-001',
-        role: 'A'
+        role: 'A',
+        isRequired: true
       }
     ],
     metadata: {
-      author: 'System',
       version: '1.0.0',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      tags: ['software', 'agile', 'development'],
-    }
+      author: 'System',
+      industry: 'Software Development',
+      organizationSize: 'medium',
+      methodology: 'Agile',
+      bestPractices: ['Clear accountability', 'Regular communication', 'Iterative delivery'],
+      estimatedDuration: '2-3 months',
+      teamSize: '5-10 people',
+      lastReviewed: new Date().toISOString(),
+      reviewedBy: 'System'
+    },
+    
+    // Usage statistics
+    usageCount: 0,
+    rating: 5.0,
+    reviewCount: 1,
+    
+    // Timestamps
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    createdBy: 'system-admin'
   };
 
   const templates: RaciTemplate[] = [demoTemplate];
@@ -193,7 +212,7 @@ const generateTemplatePreview = (template: RaciTemplate): TemplatePreview => {
 
   // Calculate completion estimate based on task complexity
   const estimatedHours = template.tasks.reduce((total, task) => {
-    return total + (task.metadata?.estimatedHours || 8); // Default 8 hours per task
+    return total + (task.estimatedHours || 8); // Default 8 hours per task
   }, 0);
 
   // Analyze workload distribution
@@ -210,12 +229,13 @@ const generateTemplatePreview = (template: RaciTemplate): TemplatePreview => {
       stakeholderId: stakeholder.id,
       stakeholderName: stakeholder.name,
       totalTasks: stakeholderAssignments.length,
-      responsibleTasks: responsibleCount,
-      accountableTasks: accountableCount,
-      consultedTasks: consultedCount,
-      informedTasks: informedCount,
-      workloadScore,
-      isOverallocated: workloadScore > 15,
+      roleBreakdown: {
+        R: responsibleCount,
+        A: accountableCount,
+        C: consultedCount,
+        I: informedCount
+      },
+      workloadScore
     };
   });
 
@@ -233,35 +253,33 @@ const generateTemplatePreview = (template: RaciTemplate): TemplatePreview => {
   }
 
   // Check for overallocated stakeholders
-  const overallocated = workloadAnalysis.filter(w => w.isOverallocated);
+  const overallocated = workloadAnalysis.filter(w => w.workloadScore > 15);
   if (overallocated.length > 0) {
     validationWarnings.push(`${overallocated.length} stakeholder(s) may be overallocated`);
   }
 
   return {
-    id: template.id,
-    name: template.name,
-    description: template.description,
-    category: template.category,
-    metadata: template.metadata || {
-      author: 'System',
-      version: '1.0.0',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      tags: template.tags || [],
-    },
-    stats: {
-      stakeholderCount,
-      taskCount,
-      assignmentCount,
-      estimatedHours,
-      complexity: taskCount > 15 ? 'high' : taskCount > 8 ? 'medium' : 'low',
-    },
+    template,
     analysis: {
+      taskDistribution: roleDistribution, // Reuse roleDistribution for now as they're similar
       roleDistribution,
       workloadAnalysis,
-      validationWarnings,
-      completenessScore: Math.round(((assignmentCount / (taskCount * stakeholderCount)) * 100)),
+      complexityScore: taskCount > 15 ? 80 : taskCount > 8 ? 60 : 40,
+      estimatedEffort: {
+        totalHours: estimatedHours,
+        phases: [
+          {
+            phase: 'planning',
+            hours: Math.round(estimatedHours * 0.3),
+            tasks: template.tasks.filter(t => t.phase === 'planning').length
+          },
+          {
+            phase: 'execution',
+            hours: Math.round(estimatedHours * 0.7),
+            tasks: template.tasks.filter(t => t.phase !== 'planning').length
+          }
+        ]
+      }
     },
     matrix: {
       tasks: template.tasks.map(task => ({
@@ -269,15 +287,36 @@ const generateTemplatePreview = (template: RaciTemplate): TemplatePreview => {
         name: task.name,
         category: task.category,
         priority: task.priority,
+        tags: task.tags,
+        order: task.order,
+        description: task.description,
+        estimatedHours: task.estimatedHours,
+        phase: task.phase,
+        deliverables: task.deliverables,
+        acceptanceCriteria: task.acceptanceCriteria,
+        dependencies: task.dependencies
       })),
       stakeholders: template.stakeholders.map(stakeholder => ({
         id: stakeholder.id,
         name: stakeholder.name,
         role: stakeholder.role,
         department: stakeholder.department,
+        description: stakeholder.description,
+        color: stakeholder.color,
+        skills: stakeholder.skills,
+        availability: stakeholder.availability,
+        order: stakeholder.order
       })),
       assignments: template.assignments,
+      coverage: Math.round(((assignmentCount / (taskCount * stakeholderCount)) * 100))
     },
+    validation: {
+      isValid: validationWarnings.length === 0,
+      warnings: validationWarnings.map(warning => ({
+        type: 'missing_responsible' as const,
+        message: warning
+      }))
+    }
   };
 };
 
@@ -288,7 +327,7 @@ const applyTemplateToProject = (
   template: RaciTemplate,
   customization: TemplateCustomization
 ): TemplateApplicationResult => {
-  const { projectName, projectDescription, customizations } = customization;
+  const { projectName, projectDescription } = customization;
   
   // Apply customizations to template
   let customizedTasks = [...template.tasks];
@@ -296,33 +335,30 @@ const applyTemplateToProject = (
   let customizedAssignments = [...template.assignments];
 
   // Apply task customizations
-  if (customizations.excludedTasks) {
+  if (customization.selectedTasks && customization.selectedTasks.length > 0) {
     customizedTasks = customizedTasks.filter(task => 
-      !customizations.excludedTasks!.includes(task.id)
+      customization.selectedTasks.includes(task.id)
     );
     customizedAssignments = customizedAssignments.filter(assignment =>
-      !customizations.excludedTasks!.includes(assignment.taskId)
+      customization.selectedTasks.includes(assignment.taskId)
     );
   }
 
   // Apply stakeholder customizations
-  if (customizations.excludedStakeholders) {
+  if (customization.selectedStakeholders && customization.selectedStakeholders.length > 0) {
     customizedStakeholders = customizedStakeholders.filter(stakeholder =>
-      !customizations.excludedStakeholders!.includes(stakeholder.id)
+      customization.selectedStakeholders.includes(stakeholder.id)
     );
     customizedAssignments = customizedAssignments.filter(assignment =>
-      !customizations.excludedStakeholders!.includes(assignment.stakeholderId)
+      customization.selectedStakeholders.includes(assignment.stakeholderId)
     );
   }
 
-  // Apply stakeholder role mappings
-  if (customizations.stakeholderMappings) {
+  // Apply stakeholder customizations
+  if (customization.stakeholderCustomizations) {
     customizedStakeholders = customizedStakeholders.map(stakeholder => ({
       ...stakeholder,
-      name: customizations.stakeholderMappings![stakeholder.id]?.name || stakeholder.name,
-      email: customizations.stakeholderMappings![stakeholder.id]?.email || stakeholder.email,
-      role: customizations.stakeholderMappings![stakeholder.id]?.role || stakeholder.role,
-      department: customizations.stakeholderMappings![stakeholder.id]?.department || stakeholder.department,
+      ...customization.stakeholderCustomizations[stakeholder.id]
     }));
   }
 
@@ -330,42 +366,26 @@ const applyTemplateToProject = (
   const projectId = uuidv4();
   
   const result: TemplateApplicationResult = {
-    success: true,
     projectId,
     templateId: template.id,
-    projectName,
-    projectDescription,
-    createdResources: {
-      tasks: customizedTasks.length,
-      stakeholders: customizedStakeholders.length,
-      assignments: customizedAssignments.length,
-    },
-    projectStructure: {
-      project: {
-        id: projectId,
-        name: projectName,
-        description: projectDescription,
-        status: 'active',
-        templateId: template.id,
-        createdAt: new Date().toISOString(),
-      },
-      tasks: customizedTasks,
-      stakeholders: customizedStakeholders,
-      assignments: customizedAssignments,
-    },
+    appliedAt: new Date(),
+    tasksCreated: customizedTasks.length,
+    stakeholdersCreated: customizedStakeholders.length,
+    assignmentsCreated: customizedAssignments.length,
     warnings: [],
-    customizations: customization,
+    errors: [],
+    customizations: customization
   };
 
   // Update template analytics
-  const analytics = templateAnalytics.get(template.id) || {
+  const analytics = (templateAnalytics.get(template.id) || {
     templateId: template.id,
     totalUses: 0,
     successfulApplications: 0,
     averageCustomizationRate: 0,
     popularCustomizations: [],
     lastUsed: new Date().toISOString(),
-  };
+  }) as any;
 
   analytics.totalUses += 1;
   analytics.successfulApplications += 1;
@@ -433,16 +453,16 @@ export const templatesRouter = t.router({
                 return a.name.localeCompare(b.name);
               case 'category':
                 return a.category.localeCompare(b.category);
-              case 'popularity':
-                const aUses = templateAnalytics.get(a.id)?.totalUses || 0;
-                const bUses = templateAnalytics.get(b.id)?.totalUses || 0;
+              case 'usageCount':
+                const aUses = (templateAnalytics.get(a.id) as any)?.totalUses || 0;
+                const bUses = (templateAnalytics.get(b.id) as any)?.totalUses || 0;
                 return bUses - aUses;
               case 'complexity':
                 return a.tasks.length - b.tasks.length;
-              case 'recent':
+              case 'updatedAt':
               default:
-                const aDate = a.metadata?.updatedAt || a.metadata?.createdAt || '';
-                const bDate = b.metadata?.updatedAt || b.metadata?.createdAt || '';
+                const aDate = a.updatedAt || a.createdAt;
+                const bDate = b.updatedAt || b.createdAt;
                 return new Date(bDate).getTime() - new Date(aDate).getTime();
             }
           });
@@ -464,17 +484,19 @@ export const templatesRouter = t.router({
 
         return {
           templates: paginatedTemplates,
-          pagination: {
-            page,
-            limit,
-            total,
-            totalPages: Math.ceil(total / limit),
-            hasMore: endIndex < total,
-          },
-          filters: {
-            categories: categories.map(cat => ({ value: cat, label: cat, count: allTemplates.filter(t => t.category === cat).length })),
-            tags: availableTags.map(tag => ({ value: tag, label: tag, count: allTemplates.filter(t => (t.tags || []).includes(tag)).length })),
-          },
+          total,
+          page,
+          limit,
+          hasMore: endIndex < total,
+          facets: {
+            categories: categories.map(cat => ({ category: cat as any, count: allTemplates.filter(t => t.category === cat).length })),
+            tags: availableTags.map(tag => ({ tag, count: allTemplates.filter(t => (t.tags || []).includes(tag)).length })),
+            complexity: [
+              { complexity: 'simple' as any, count: allTemplates.filter(t => t.complexity === 'simple').length },
+              { complexity: 'moderate' as any, count: allTemplates.filter(t => t.complexity === 'moderate').length },
+              { complexity: 'complex' as any, count: allTemplates.filter(t => t.complexity === 'complex').length }
+            ]
+          }
         };
       } catch (error) {
         throw new TRPCError({
@@ -541,7 +563,7 @@ export const templatesRouter = t.router({
       }
 
       try {
-        return applyTemplateToProject(template, input.customization);
+        return applyTemplateToProject(template, input.customization as any);
       } catch (error) {
         throw new TRPCError({
           code: 'INTERNAL_SERVER_ERROR',
@@ -566,22 +588,43 @@ export const templatesRouter = t.router({
           description: input.description,
           category: input.category,
           tags: input.tags || [],
+          organizationId: undefined,
           tasks: input.tasks.map(task => ({
             ...task,
-            id: task.id || uuidv4(),
+            id: uuidv4(),
           })),
           stakeholders: input.stakeholders.map(stakeholder => ({
             ...stakeholder,
-            id: stakeholder.id || uuidv4(),
+            id: uuidv4(),
           })),
-          assignments: input.assignments,
-          isCustom: true,
+          assignments: input.assignments.map(assignment => ({
+            ...assignment,
+            id: uuidv4(),
+          })),
+          isBuiltIn: false,
+          isPublic: false,
+          complexity: 'moderate',
+          status: 'active',
+          
+          // Usage statistics
+          usageCount: 0,
+          rating: 5.0,
+          reviewCount: 0,
+          
+          // Timestamps
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          createdBy: 'user-id', // In real app, use actual user ID
           metadata: {
-            author: 'User', // In real app, use actual user info
             version: '1.0.0',
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-            tags: input.tags || [],
+            author: 'User',
+            industry: 'Custom',
+            organizationSize: 'medium',
+            bestPractices: ['Custom template'],
+            estimatedDuration: '1-2 weeks',
+            teamSize: '3-5 people',
+            lastReviewed: new Date().toISOString(),
+            reviewedBy: 'User'
           },
         };
 
@@ -589,9 +632,9 @@ export const templatesRouter = t.router({
         const validatedTemplate = RaciTemplateSchema.parse(newTemplate);
         
         // Store custom template
-        customTemplates.set(templateId, validatedTemplate);
+        customTemplates.set(templateId, validatedTemplate as RaciTemplate);
 
-        return { template: validatedTemplate };
+        return { template: validatedTemplate as RaciTemplate };
       } catch (error) {
         throw new TRPCError({
           code: 'BAD_REQUEST',
@@ -612,11 +655,17 @@ export const templatesRouter = t.router({
       if (!analytics) {
         return {
           templateId: input.templateId,
-          totalUses: 0,
-          successfulApplications: 0,
-          averageCustomizationRate: 0,
+          period: 'month',
+          metrics: {
+            totalUsage: 0,
+            uniqueUsers: 0,
+            successfulApplications: 0,
+            averageCustomizationLevel: 0,
+            averageRating: 0,
+            conversionRate: 0
+          },
+          trends: [],
           popularCustomizations: [],
-          lastUsed: new Date().toISOString(),
         };
       }
 
@@ -638,7 +687,7 @@ export const templatesRouter = t.router({
         });
       }
 
-      if (!template.isCustom) {
+      if (template.isBuiltIn) {
         throw new TRPCError({
           code: 'FORBIDDEN',
           message: 'Cannot delete pre-built templates',

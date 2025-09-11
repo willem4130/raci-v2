@@ -206,9 +206,9 @@ export const hexToRGB = (hex: string): [number, number, number] => {
     throw new Error(`Invalid hex color: ${hex}`);
   }
   return [
-    parseInt(result[1], 16),
-    parseInt(result[2], 16),
-    parseInt(result[3], 16),
+    parseInt(result[1] || '0', 16),
+    parseInt(result[2] || '0', 16),
+    parseInt(result[3] || '0', 16),
   ];
 };
 

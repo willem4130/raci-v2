@@ -327,8 +327,8 @@ export class PDFExporter {
     // Header text
     this.doc.setTextColor('#ffffff');
     for (let i = 0; i < headers.length; i++) {
-      this.doc.text(headers[i], currentX + 2, currentY);
-      currentX += colWidths[i];
+      this.doc.text(headers[i] || '', currentX + 2, currentY);
+      currentX += colWidths[i] || 0;
     }
     currentY += 10;
 
@@ -339,6 +339,7 @@ export class PDFExporter {
     // Data rows
     for (let i = 0; i < workloadAnalysis.length; i++) {
       const stakeholder = workloadAnalysis[i];
+      if (!stakeholder) continue;
       
       // Alternating row colors
       if (i % 2 === 1) {
@@ -364,14 +365,14 @@ export class PDFExporter {
           this.doc.setTextColor(stakeholder.isOverallocated ? '#e74c3c' : '#27ae60');
         }
         
-        this.doc.text(rowData[j], currentX + 2, currentY);
+        this.doc.text(rowData[j] || '', currentX + 2, currentY);
         
         // Reset color
         if (j === 7) {
           this.doc.setTextColor('#000000');
         }
         
-        currentX += colWidths[j];
+        currentX += colWidths[j] || 0;
       }
       
       currentY += 8;
@@ -486,7 +487,7 @@ export class PDFExporter {
 
       // Role title
       this.doc.setFont('helvetica', 'bold');
-      this.doc.text(signatureBlocks[i], x, y);
+      this.doc.text(signatureBlocks[i] || '', x, y);
 
       // Signature line
       this.doc.setFont('helvetica', 'normal');
@@ -510,14 +511,12 @@ export class PDFExporter {
       subject: 'Professional RACI Matrix Analysis',
       author: 'RACI Matrix Pro',
       creator: 'SCEX RACI Matrix System',
-      producer: 'jsPDF with RACI Matrix Pro',
       keywords: 'RACI, matrix, responsibility, accountability',
     });
   }
 
   private prepareExportOptions(options: Partial<PDFExportOptions>): PDFExportOptions {
     return {
-      format: 'pdf' as const,
       includeMetadata: options.includeMetadata ?? true,
       includeValidation: options.includeValidation ?? false,
       includeWorkload: options.includeWorkload ?? false,

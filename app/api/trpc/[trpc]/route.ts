@@ -17,7 +17,8 @@ const handler = (req: NextRequest) => {
     router: appRouter,
     createContext: () => createTRPCContext({
       req: req as any,
-      res: undefined as any,
+      info: {} as any,
+      resHeaders: new Headers(),
     }),
   };
 

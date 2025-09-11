@@ -128,7 +128,7 @@ export type ProjectPrismaToAPI = PrismaToAPI<Project, RACIProject> & {
 /**
  * Project with relations API transform
  */
-export interface ProjectWithRelationsAPITransform extends ProjectPrismaToAPI {
+export interface ProjectWithRelationsAPITransform extends Omit<ProjectPrismaToAPI, 'createdBy'> {
   readonly organization?: {
     readonly id: string;
     readonly name: string;
@@ -511,7 +511,7 @@ export interface AuditTimelineStatsAPITransform {
 export function transformProjectToAPI(project: Project): ProjectPrismaToAPI {
   return {
     ...project,
-    settings: project.settings as ProjectSettings | null,
+    settings: (project.settings as unknown as ProjectSettings) || null,
     createdBy: project.createdById,
     updatedBy: project.createdById, // In real app, this would be tracked separately
     deletedAt: null,
@@ -818,23 +818,5 @@ export function assertTRPCContext<T>(context: unknown): T {
 }
 
 // ============================================================================
-// Export All Transform Types
+// All types are exported inline above
 // ============================================================================
-
-export type {
-  ProjectPrismaToAPI,
-  ProjectWithRelationsAPITransform,
-  TaskPrismaToAPI,
-  TaskWithAssignmentsAPITransform,
-  StakeholderPrismaToAPI,
-  StakeholderWithAssignmentsAPITransform,
-  StakeholderWorkloadAPITransform,
-  RACIAssignmentAPITransform,
-  RACIAssignmentWithRelationsAPITransform,
-  RACIMatrixAPITransform,
-  CommentAPITransform,
-  CommentWithAuthorAPITransform,
-  AuditLogAPITransform,
-  AuditLogChangeAPITransform,
-  AuditTimelineStatsAPITransform,
-};
