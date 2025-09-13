@@ -477,4 +477,5 @@ export interface ChartConfig {
   colors?: string[];
 }
 
-// Note: Types are already exported inline above, no need for re-export
+// Export ExportData type that tests expect
+export type ExportData = ExportMatrixData;

@@ -4,6 +4,7 @@ import React, { useState, useMemo } from 'react'
 import { trpc } from '@/lib/trpc/client'
 import { RaciValidator } from '@/lib/validation/raci-validator'
 import type { Task, Stakeholder, RaciAssignment } from '@prisma/client'
+import { useQueryClient } from '@tanstack/react-query'
 
 // Type alias for the Assignment to match component usage
 interface Assignment {
@@ -48,22 +49,41 @@ export default function RaciMatrix({ projectId, tasks, stakeholders, assignments
     return validator.getValidationSummary()
   }, [validator])
   
+  const queryClient = useQueryClient()
+  
   const createAssignmentMutation = trpc.assignment.create.useMutation({
     onSuccess: () => {
-      // Refresh assignments data
-      window.location.reload() // Simple refresh for now
+      // Invalidate relevant queries to trigger real-time updates
+      queryClient.invalidateQueries({ queryKey: ['assignment'] })
+      queryClient.invalidateQueries({ queryKey: ['task'] })
+      queryClient.invalidateQueries({ queryKey: ['stakeholder'] })
+    },
+    onError: (error) => {
+      console.error('Failed to create assignment:', error)
     }
   })
 
   const updateAssignmentMutation = trpc.assignment.update.useMutation({
     onSuccess: () => {
-      window.location.reload()
+      // Invalidate relevant queries to trigger real-time updates
+      queryClient.invalidateQueries({ queryKey: ['assignment'] })
+      queryClient.invalidateQueries({ queryKey: ['task'] })
+      queryClient.invalidateQueries({ queryKey: ['stakeholder'] })
+    },
+    onError: (error) => {
+      console.error('Failed to update assignment:', error)
     }
   })
 
   const deleteAssignmentMutation = trpc.assignment.delete.useMutation({
     onSuccess: () => {
-      window.location.reload()
+      // Invalidate relevant queries to trigger real-time updates
+      queryClient.invalidateQueries({ queryKey: ['assignment'] })
+      queryClient.invalidateQueries({ queryKey: ['task'] })
+      queryClient.invalidateQueries({ queryKey: ['stakeholder'] })
+    },
+    onError: (error) => {
+      console.error('Failed to delete assignment:', error)
     }
   })
 

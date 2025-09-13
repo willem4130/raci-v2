@@ -87,6 +87,7 @@ import { assignmentRepository } from '../db/repositories/assignment.repository';
 import { templatesRouter } from './routers/templates';
 import { auditRouter } from './routers/audit';
 import { exportRouter } from './routers/export';
+import { stakeholderRouter } from './routers/stakeholder';
 
 // ============================================================================
 // Project Router
@@ -99,10 +100,10 @@ const projectRouter = createTRPCRouter({
         search: z.string().optional(),
         status: z.array(z.string()).optional(),
         organizationId: CuidSchema.optional(),
-      })
+      }).optional()
     )
     .query(async ({ input, ctx }) => {
-      const { page = DEFAULT_PAGE, limit = DEFAULT_LIMIT, search, status, organizationId } = input;
+      const { page = DEFAULT_PAGE, limit = DEFAULT_LIMIT, search, status, organizationId } = input || {};
       
       // Build filter conditions
       const where: any = {};
@@ -174,6 +175,36 @@ const projectRouter = createTRPCRouter({
           ...project,
           createdBy: project.createdById,
           updatedBy: project.createdById, // In real app, this would be different
+          deletedAt: null,
+          isDeleted: false,
+          startDate: null,
+          endDate: null,
+        } as any
+      };
+    }),
+
+  createBlank: protectedProcedure
+    .input(z.object({
+      name: z.string().min(1).max(200).trim(),
+      description: z.string().max(2000).optional(),
+      organizationId: z.string().optional(),
+    }))
+    .mutation(async ({ input, ctx }): Promise<ProjectAPI.CreateOutput> => {
+      // Create blank project without any template
+      const project = await projectRepository.create({
+        name: input.name,
+        description: input.description ?? null,
+        status: 'planning',
+        settings: {},
+        organizationId: input.organizationId || ctx.user.organizationId || 'default-org',
+        createdById: ctx.user.id,
+      });
+
+      return { 
+        project: {
+          ...project,
+          createdBy: project.createdById,
+          updatedBy: project.createdById,
           deletedAt: null,
           isDeleted: false,
           startDate: null,
@@ -749,180 +780,10 @@ const taskRouter = createTRPCRouter({
 });
 
 // ============================================================================
-// Stakeholder Router
+// Stakeholder Router - Using Enhanced Implementation
 // ============================================================================
-
-const stakeholderRouter = createTRPCRouter({
-  list: protectedProcedure
-    .input(
-      PaginationParamsSchema.extend({
-        matrixId: CuidSchema.optional(),
-        projectId: CuidSchema.optional(),
-        search: z.string().optional(),
-        department: z.array(z.string()).optional(),
-        role: z.array(z.string()).optional(),
-        isExternal: z.boolean().optional(),
-      })
-    )
-    .query(async ({ input, ctx }): Promise<StakeholderAPI.ListOutput> => {
-      const { projectId } = input;
-      
-      if (!projectId) {
-        throw new TRPCError({
-          code: 'BAD_REQUEST',
-          message: 'Project ID is required',
-        });
-      }
-
-      const stakeholders = await matrixRepository.findStakeholdersByProject(
-        projectId,
-        true // include inactive for filtering
-      );
-
-      // Apply search filter if provided
-      let filtered = stakeholders;
-      if (input.search) {
-        const searchLower = input.search.toLowerCase();
-        filtered = stakeholders.filter(s => 
-          s.name.toLowerCase().includes(searchLower) ||
-          s.email?.toLowerCase().includes(searchLower)
-        );
-      }
-
-      // Apply department filter if provided
-      if (input.department && input.department.length > 0) {
-        filtered = filtered.filter(s => 
-          s.department && input.department!.includes(s.department)
-        );
-      }
-
-      // Apply role filter if provided
-      if (input.role && input.role.length > 0) {
-        filtered = filtered.filter(s => 
-          s.role && input.role!.includes(s.role)
-        );
-      }
-
-      return {
-        items: filtered as any,
-        page: 1,
-        limit: filtered.length,
-        total: filtered.length,
-        hasNext: false,
-        hasPrev: false,
-      };
-    }),
-
-  get: protectedProcedure
-    .input(z.object({ id: CuidSchema }))
-    .query(async ({ input, ctx }): Promise<StakeholderAPI.GetOutput> => {
-      const stakeholder = await matrixRepository.findStakeholderById(input.id);
-
-      if (!stakeholder) {
-        throw new TRPCError({
-          code: 'NOT_FOUND',
-          message: 'Stakeholder not found',
-        });
-      }
-
-      // Get workload analysis
-      const workload = await assignmentRepository.getStakeholderWorkload(input.id);
-
-      return { 
-        stakeholder: stakeholder as any,
-        assignments: [],
-        workload: (workload || {
-          totalTasks: 0,
-          responsibleTasks: 0,
-          accountableTasks: 0,
-          consultedTasks: 0,
-          informedTasks: 0,
-          overallocatedTasks: 0,
-          workloadScore: 0,
-        }) as any,
-        comments: [],
-      };
-    }),
-
-  create: protectedProcedure
-    .input(CreateStakeholderSchema.extend({ projectId: CuidSchema }))
-    .mutation(async ({ input, ctx }): Promise<StakeholderAPI.CreateOutput> => {
-      const stakeholder = await matrixRepository.createStakeholder({
-        name: input.name,
-        email: input.email,
-        role: input.role,
-        department: input.department,
-        color: input.color,
-        projectId: input.projectId,
-        createdById: ctx.user.id,
-      });
-
-      return { stakeholder: stakeholder as any };
-    }),
-
-  update: protectedProcedure
-    .input(z.object({
-      id: CuidSchema,
-      name: z.string().min(1).max(100).trim().optional(),
-      email: z.string().email().nullable().optional(),
-      role: z.enum(['project_manager', 'team_lead', 'developer', 'analyst', 'designer', 'qa_engineer', 'architect', 'business_owner', 'consultant', 'other']).optional(),
-      department: z.enum(['engineering', 'product', 'design', 'marketing', 'sales', 'hr', 'finance', 'operations', 'legal', 'other']).optional(),
-    }))
-    .mutation(async ({ input, ctx }): Promise<StakeholderAPI.UpdateOutput> => {
-      const { id, ...updateData } = input;
-      
-      const stakeholder = await matrixRepository.updateStakeholder(id, updateData);
-
-      return { stakeholder: stakeholder as any };
-    }),
-
-  delete: protectedProcedure
-    .input(z.object({
-      id: CuidSchema,
-      force: z.boolean().optional(),
-      reassignTo: CuidSchema.optional(),
-    }))
-    .mutation(async ({ input, ctx }): Promise<StakeholderAPI.DeleteOutput> => {
-      const { id, force = false, reassignTo } = input;
-      
-      if (force) {
-        // First delete all assignments for this stakeholder
-        await assignmentRepository.deleteManyByStakeholder(id);
-        
-        // Then delete the stakeholder
-        await matrixRepository.deleteStakeholder(id);
-        return { success: true, reassignedAssignments: 0 };
-      } else {
-        // Soft delete (deactivate)
-        await matrixRepository.updateStakeholder(id, { isActive: false });
-        return { success: true, reassignedAssignments: 0 };
-      }
-    }),
-
-  bulkCreate: protectedProcedure
-    .input(z.object({
-      stakeholders: z.array(CreateStakeholderSchema).min(1).max(200),
-    }))
-    .mutation(async ({ input, ctx }): Promise<StakeholderAPI.BulkCreateOutput> => {
-      const stakeholderInputs = input.stakeholders.map(s => ({
-        name: s.name,
-        email: s.email,
-        role: s.role,
-        department: s.department,
-        color: s.color,
-        projectId: 'default-project', // TODO: Get from context or input
-        createdById: ctx.user.id,
-      }));
-
-      const stakeholders = await matrixRepository.bulkCreateStakeholders(stakeholderInputs);
-
-      return { 
-        stakeholders: stakeholders as any,
-        created: stakeholders.length,
-        failed: 0,
-      };
-    }),
-});
+// The stakeholder router is imported from ./routers/stakeholder.ts
+// and provides full CRUD operations, search, filtering, bulk operations, and validation
 
 // ============================================================================
 // Assignment Router
@@ -1366,7 +1227,7 @@ export const appRouter = createTRPCRouter({
     }),
 
   // Health check mutation for POST requests
-  healthCheck: publicProcedure
+  healthMutation: publicProcedure
     .mutation(() => {
       return {
         status: 'ok',

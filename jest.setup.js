@@ -2,7 +2,90 @@
 // Global test configuration and utilities
 
 // Extend expect with custom matchers
-import '@testing-library/jest-dom';
+require('@testing-library/jest-dom');
+
+// Mock superjson to avoid ES module issues
+jest.mock('superjson', () => ({
+  default: {
+    stringify: JSON.stringify,
+    parse: JSON.parse,
+    serialize: (obj) => ({ json: obj, meta: {} }),
+    deserialize: (obj) => obj.json || obj,
+  },
+  stringify: JSON.stringify,
+  parse: JSON.parse,
+  serialize: (obj) => ({ json: obj, meta: {} }),
+  deserialize: (obj) => obj.json || obj,
+}));
+
+// Mock uuid to avoid ES module issues
+jest.mock('uuid', () => ({
+  v4: jest.fn(() => 'mock-uuid-v4'),
+  v1: jest.fn(() => 'mock-uuid-v1'),
+  NIL: '00000000-0000-0000-0000-000000000000',
+}));
+
+// Mock Request and Response for Node.js environment
+global.Request = class Request {
+  constructor(url, init) {
+    this.url = url;
+    this.method = init?.method || 'GET';
+    this.headers = new Headers(init?.headers);
+    this.body = init?.body;
+  }
+};
+
+global.Response = class Response {
+  constructor(body, init) {
+    this.body = body;
+    this.status = init?.status || 200;
+    this.statusText = init?.statusText || 'OK';
+    this.headers = new Headers(init?.headers);
+  }
+  
+  async json() {
+    return JSON.parse(this.body);
+  }
+  
+  async text() {
+    return this.body;
+  }
+};
+
+global.Headers = class Headers {
+  constructor(init) {
+    this.map = new Map();
+    if (init) {
+      if (init instanceof Headers) {
+        this.map = new Map(init.map);
+      } else if (Array.isArray(init)) {
+        init.forEach(([key, value]) => this.map.set(key.toLowerCase(), value));
+      } else {
+        Object.entries(init).forEach(([key, value]) => this.map.set(key.toLowerCase(), value));
+      }
+    }
+  }
+  
+  get(name) {
+    return this.map.get(name.toLowerCase());
+  }
+  
+  set(name, value) {
+    this.map.set(name.toLowerCase(), value);
+  }
+  
+  has(name) {
+    return this.map.has(name.toLowerCase());
+  }
+  
+  delete(name) {
+    this.map.delete(name.toLowerCase());
+  }
+  
+  entries() {
+    return this.map.entries();
+  }
+};
 
 // Mock environment variables
 process.env.NODE_ENV = 'test';

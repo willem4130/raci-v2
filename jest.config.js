@@ -13,9 +13,12 @@ module.exports = {
         module: 'commonjs'
       }
     }],
+    '^.+\\.jsx?$': ['babel-jest', {
+      presets: ['@babel/preset-env']
+    }],
   },
   transformIgnorePatterns: [
-    'node_modules/(?!(superjson|@trpc)/)',
+    'node_modules/(?!(superjson.*|@trpc.*|@testing-library.*|uuid)/)',
   ],
   collectCoverageFrom: [
     '**/*.{ts,tsx}',

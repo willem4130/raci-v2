@@ -292,7 +292,7 @@ describe('ProjectCreator Component', () => {
 
   describe('Success Flow', () => {
     it('should handle successful project creation', async () => {
-      const mockMutate = jest.fn((data, options) => {
+      const mockMutate = jest.fn((data: any, options: any) => {
         // Simulate successful mutation
         options.onSuccess({
           project: {

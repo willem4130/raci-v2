@@ -10,6 +10,7 @@
 import React, { useState, useCallback, useRef } from 'react';
 import { trpc } from '@/lib/trpc/client';
 import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 // Extend jsPDF type to include autoTable
 declare module 'jspdf' {
@@ -134,7 +135,7 @@ export const PDFExportButton: React.FC<PDFExportButtonProps> = ({
   const { data: assignments } = trpc.assignment.list.useQuery({
     matrixId: projectId,
     page: 1,
-    limit: 10000,
+    limit: 1000,
   });
 
   const { data: project } = trpc.project.get.useQuery({ id: projectId });
@@ -152,7 +153,7 @@ export const PDFExportButton: React.FC<PDFExportButtonProps> = ({
     const autoTable = await import('jspdf-autotable');
     // Apply the plugin to jsPDF
     if (autoTable.default) {
-      autoTable.default(jsPDF);
+      autoTable.default(jsPDF, {});
     }
 
     const doc = new jsPDF({

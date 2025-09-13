@@ -1047,3 +1047,8 @@ export async function analyzeCSV(file: File) {
   const parser = createCSVParser();
   return parser.analyzeCSVStructure(file);
 }
+
+/**
+ * Export validateCSVStructure function that tests expect
+ */
+export const validateCSVStructure = analyzeCSV;

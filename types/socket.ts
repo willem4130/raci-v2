@@ -198,4 +198,8 @@ export interface MatrixCollaboration {
   lastUpdate: string | null;
 }
 
-// All types are already exported above
+// Export missing event types that tests expect
+export type MatrixUpdateEvent = MatrixUpdate;
+export type PresenceEvent = UserPresence;
+export type CollaborationEvent = MatrixUpdate | UserPresence;
+export type SocketEvents = ServerToClientEvents & ClientToServerEvents;

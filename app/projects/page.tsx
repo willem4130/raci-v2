@@ -146,26 +146,26 @@ export default function ProjectsPage() {
 
         <div className="mt-12 p-6 bg-white rounded-lg shadow-lg border border-gray-200">
           <h2 className="text-lg font-semibold text-gray-900 mb-4">🚧 Development Status</h2>
-          <div className="space-y-2 text-sm">
+          <div className="space-y-2 text-sm !text-black">
             <div className="flex items-center gap-2">
               <span className="w-3 h-3 bg-green-500 rounded-full"></span>
-              <span>Backend APIs - Complete</span>
+              <span className="!text-black">Backend APIs - Complete</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="w-3 h-3 bg-green-500 rounded-full"></span>
-              <span>Project Creation from Templates - Complete</span>
+              <span className="!text-black">Project Creation from Templates - Complete</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="w-3 h-3 bg-yellow-500 rounded-full"></span>
-              <span>RACI Matrix Grid - In Progress</span>
+              <span className="!text-black">RACI Matrix Grid - In Progress</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="w-3 h-3 bg-gray-400 rounded-full"></span>
-              <span>Matrix Editing Interface - Coming Next</span>
+              <span className="!text-black">Matrix Editing Interface - Coming Next</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="w-3 h-3 bg-gray-400 rounded-full"></span>
-              <span>Export Functionality - Planned</span>
+              <span className="!text-black">Export Functionality - Planned</span>
             </div>
           </div>
           

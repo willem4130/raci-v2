@@ -39,21 +39,48 @@ export default function ProjectCreator({ isOpen, onClose }: ProjectCreatorProps)
     }
   })
 
-  const handleTemplateSelect = (template: RaciTemplate) => {
+  const createBlankProjectMutation = trpc.project.createBlank.useMutation({
+    onSuccess: (result) => {
+      setIsCreating(false)
+      onClose()
+      router.push(`/projects/${result.project.id}`)
+      router.refresh()
+    },
+    onError: (error) => {
+      setIsCreating(false)
+      console.error('Failed to create blank project:', error)
+    }
+  })
+
+  const handleTemplateSelect = (template: RaciTemplate | null) => {
     setSelectedTemplate(template)
-    setProjectName(`${template.name} Project`)
+    if (template) {
+      setProjectName(`${template.name} Project`)
+    } else {
+      setProjectName('')
+    }
     setStep('details')
   }
 
   const handleCreateProject = () => {
-    if (!selectedTemplate || !projectName.trim()) return
+    if (!projectName.trim()) return
 
     setIsCreating(true)
-    createProjectMutation.mutate({
-      templateId: selectedTemplate.id,
-      name: projectName.trim(),
-      description: projectDescription.trim() || undefined,
-    })
+    
+    if (selectedTemplate) {
+      // Create from template
+      createProjectMutation.mutate({
+        templateId: selectedTemplate.id,
+        name: projectName.trim(),
+        description: projectDescription.trim() || undefined,
+      })
+    } else {
+      // Create blank project
+      createBlankProjectMutation.mutate({
+        name: projectName.trim(),
+        description: projectDescription.trim() || undefined,
+      })
+    }
   }
 
   const resetForm = () => {
@@ -135,13 +162,42 @@ export default function ProjectCreator({ isOpen, onClose }: ProjectCreatorProps)
                   <p className="text-gray-600">No templates available</p>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {templatesResponse.templates.map((template) => (
-                    <div
-                      key={template.id}
-                      onClick={() => handleTemplateSelect(template)}
-                      className="border border-gray-200 rounded-lg p-4 hover:border-scex-cyan hover:shadow-md cursor-pointer transition-all"
-                    >
+                <div className="space-y-4">
+                  {/* Blank Project Option */}
+                  <div
+                    onClick={() => handleTemplateSelect(null)}
+                    className="border-2 border-dashed border-scex-cyan rounded-lg p-6 hover:border-scex-cyan-hover hover:bg-scex-cyan-light/20 cursor-pointer transition-all text-center"
+                  >
+                    <div className="text-3xl text-scex-cyan mb-3">📋</div>
+                    <h4 className="font-semibold text-gray-900 mb-2">Start with Blank Project</h4>
+                    <p className="text-sm text-gray-600">
+                      Create an empty project and build your RACI matrix from scratch
+                    </p>
+                    <div className="mt-3">
+                      <span className="px-3 py-1 text-xs bg-scex-cyan text-white rounded-full">
+                        Flexible
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Divider */}
+                  <div className="relative">
+                    <div className="absolute inset-0 flex items-center">
+                      <div className="w-full border-t border-gray-300" />
+                    </div>
+                    <div className="relative flex justify-center text-sm">
+                      <span className="px-2 bg-white text-gray-500">or choose a template</span>
+                    </div>
+                  </div>
+
+                  {/* Templates Grid */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {templatesResponse.templates.map((template) => (
+                      <div
+                        key={template.id}
+                        onClick={() => handleTemplateSelect(template)}
+                        className="border border-gray-200 rounded-lg p-4 hover:border-scex-cyan hover:shadow-md cursor-pointer transition-all"
+                      >
                       <div className="flex justify-between items-start mb-3">
                         <h4 className="font-semibold text-gray-900">{template.name}</h4>
                         <span className={`px-2 py-1 text-xs rounded-full ${
@@ -168,14 +224,15 @@ export default function ProjectCreator({ isOpen, onClose }: ProjectCreatorProps)
                           <span>({template.usageCount})</span>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
           )}
 
-          {step === 'details' && selectedTemplate && (
+          {step === 'details' && (
             <div>
               <div className="mb-6">
                 <button
@@ -228,43 +285,79 @@ export default function ProjectCreator({ isOpen, onClose }: ProjectCreatorProps)
                 </div>
 
                 <div>
-                  <h3 className="text-lg font-semibold text-gray-900 mb-4">Template Preview</h3>
-                  
-                  <div className="bg-gray-50 rounded-lg p-4">
-                    <div className="flex items-center justify-between mb-3">
-                      <h4 className="font-medium text-gray-900">{selectedTemplate.name}</h4>
-                      <span className={`px-2 py-1 text-xs rounded-full ${
-                        selectedTemplate.complexity === 'simple' ? 'bg-green-100 text-green-800' :
-                        selectedTemplate.complexity === 'moderate' ? 'bg-yellow-100 text-yellow-800' :
-                        'bg-red-100 text-red-800'
-                      }`}>
-                        {selectedTemplate.complexity}
-                      </span>
-                    </div>
-                    
-                    <p className="text-sm text-gray-600 mb-4">{selectedTemplate.description}</p>
-                    
-                    <div className="grid grid-cols-2 gap-4 text-sm">
-                      <div className="bg-white rounded p-3">
-                        <div className="font-medium text-gray-900 mb-2">Tasks</div>
-                        <div className="text-2xl font-bold text-scex-cyan mb-1">{selectedTemplate.tasks.length}</div>
-                        <div className="text-xs text-gray-500">Activities to complete</div>
-                      </div>
+                  {selectedTemplate ? (
+                    <div>
+                      <h3 className="text-lg font-semibold text-gray-900 mb-4">Template Preview</h3>
                       
-                      <div className="bg-white rounded p-3">
-                        <div className="font-medium text-gray-900 mb-2">Stakeholders</div>
-                        <div className="text-2xl font-bold text-scex-purple mb-1">{selectedTemplate.stakeholders.length}</div>
-                        <div className="text-xs text-gray-500">Roles involved</div>
-                      </div>
-                    </div>
+                      <div className="bg-gray-50 rounded-lg p-4">
+                        <div className="flex items-center justify-between mb-3">
+                          <h4 className="font-medium text-gray-900">{selectedTemplate.name}</h4>
+                          <span className={`px-2 py-1 text-xs rounded-full ${
+                            selectedTemplate.complexity === 'simple' ? 'bg-green-100 text-green-800' :
+                            selectedTemplate.complexity === 'moderate' ? 'bg-yellow-100 text-yellow-800' :
+                            'bg-red-100 text-red-800'
+                          }`}>
+                            {selectedTemplate.complexity}
+                          </span>
+                        </div>
+                        
+                        <p className="text-sm text-gray-600 mb-4">{selectedTemplate.description}</p>
+                        
+                        <div className="grid grid-cols-2 gap-4 text-sm">
+                          <div className="bg-white rounded p-3">
+                            <div className="font-medium text-gray-900 mb-2">Tasks</div>
+                            <div className="text-2xl font-bold text-scex-cyan mb-1">{selectedTemplate.tasks.length}</div>
+                            <div className="text-xs text-gray-500">Activities to complete</div>
+                          </div>
+                          
+                          <div className="bg-white rounded p-3">
+                            <div className="font-medium text-gray-900 mb-2">Stakeholders</div>
+                            <div className="text-2xl font-bold text-scex-purple mb-1">{selectedTemplate.stakeholders.length}</div>
+                            <div className="text-xs text-gray-500">Roles involved</div>
+                          </div>
+                        </div>
 
-                    <div className="mt-4 pt-4 border-t border-gray-200">
-                      <div className="flex items-center justify-between text-xs text-gray-500">
-                        <span>★ {selectedTemplate.rating.toFixed(1)} rating</span>
-                        <span>{selectedTemplate.usageCount} times used</span>
+                        <div className="mt-4 pt-4 border-t border-gray-200">
+                          <div className="flex items-center justify-between text-xs text-gray-500">
+                            <span>★ {selectedTemplate.rating.toFixed(1)} rating</span>
+                            <span>{selectedTemplate.usageCount} times used</span>
+                          </div>
+                        </div>
                       </div>
                     </div>
-                  </div>
+                  ) : (
+                    <div>
+                      <h3 className="text-lg font-semibold text-gray-900 mb-4">Blank Project</h3>
+                      
+                      <div className="bg-gray-50 rounded-lg p-4">
+                        <div className="text-center py-6">
+                          <div className="text-4xl text-scex-cyan mb-3">📋</div>
+                          <h4 className="font-medium text-gray-900 mb-2">Start Fresh</h4>
+                          <p className="text-sm text-gray-600 mb-4">
+                            You&apos;ll create an empty project where you can add your own tasks, stakeholders, and RACI assignments.
+                          </p>
+                          
+                          <div className="grid grid-cols-2 gap-4 text-sm">
+                            <div className="bg-white rounded p-3">
+                              <div className="font-medium text-gray-900 mb-2">Tasks</div>
+                              <div className="text-2xl font-bold text-scex-cyan mb-1">0</div>
+                              <div className="text-xs text-gray-500">Add as needed</div>
+                            </div>
+                            
+                            <div className="bg-white rounded p-3">
+                              <div className="font-medium text-gray-900 mb-2">Stakeholders</div>
+                              <div className="text-2xl font-bold text-scex-purple mb-1">0</div>
+                              <div className="text-xs text-gray-500">Define your team</div>
+                            </div>
+                          </div>
+                          
+                          <div className="mt-4 pt-4 border-t border-gray-200">
+                            <span className="text-xs text-gray-500">Complete flexibility to build your matrix</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 

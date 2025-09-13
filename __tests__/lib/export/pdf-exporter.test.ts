@@ -4,8 +4,8 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, jest } from '@jest/globals';
-import { PDFExporter, createPDFExporter, exportToPDF } from '../../../lib/export/pdf-exporter';
-import type { ExportData, PDFExportOptions } from '../../../types/export';
+import { PDFExporter, createPDFExporter, exportToPDF, PDFExportOptions } from '../../../lib/export/pdf-exporter';
+import type { ExportData } from '../../../types/export';
 import type { RACIRole } from '../../../lib/types/raci';
 
 // Mock jsPDF
@@ -40,7 +40,7 @@ jest.mock('jspdf', () => {
 
 describe('PDFExporter', () => {
   let exporter: PDFExporter;
-  let mockProgressCallback: jest.MockedFunction<(progress: number) => void>;
+  let mockProgressCallback: jest.MockedFunction<(progress: import('../../../types/export').ExportProgress) => void>;
 
   const sampleExportData: ExportData = {
     project: {
@@ -48,6 +48,12 @@ describe('PDFExporter', () => {
       name: 'Sample Project',
       description: 'A sample project for testing',
       status: 'active',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      totalTasks: 3,
+      totalStakeholders: 3,
+      totalAssignments: 4,
+      completionPercentage: 33,
     },
     tasks: [
       {
@@ -56,6 +62,10 @@ describe('PDFExporter', () => {
         description: 'Gather and document requirements',
         status: 'completed',
         priority: 'high',
+        order: 1,
+        tags: ['requirements'],
+        createdAt: new Date(),
+        updatedAt: new Date(),
       },
       {
         id: 'task-2',
@@ -63,13 +73,21 @@ describe('PDFExporter', () => {
         description: 'Create system architecture',
         status: 'in_progress',
         priority: 'high',
+        order: 2,
+        tags: ['design'],
+        createdAt: new Date(),
+        updatedAt: new Date(),
       },
       {
         id: 'task-3',
         name: 'Implementation',
         description: 'Implement the solution',
-        status: 'pending',
+        status: 'not_started',
         priority: 'medium',
+        order: 3,
+        tags: ['development'],
+        createdAt: new Date(),
+        updatedAt: new Date(),
       },
     ],
     stakeholders: [
@@ -79,6 +97,9 @@ describe('PDFExporter', () => {
         email: 'john@example.com',
         role: 'Project Manager',
         department: 'IT',
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
       },
       {
         id: 'stakeholder-2',
@@ -86,6 +107,9 @@ describe('PDFExporter', () => {
         email: 'jane@example.com',
         role: 'Developer',
         department: 'Engineering',
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
       },
       {
         id: 'stakeholder-3',
@@ -93,6 +117,9 @@ describe('PDFExporter', () => {
         email: 'bob@example.com',
         role: 'Business Analyst',
         department: 'Business',
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
       },
     ],
     assignments: [
@@ -100,31 +127,39 @@ describe('PDFExporter', () => {
         id: 'assign-1',
         taskId: 'task-1',
         stakeholderId: 'stakeholder-1',
-        role: 'accountable' as RACIRole,
+        role: 'A' as RACIRole,
+        createdAt: new Date(),
+        updatedAt: new Date(),
       },
       {
         id: 'assign-2',
         taskId: 'task-1',
         stakeholderId: 'stakeholder-2',
-        role: 'responsible' as RACIRole,
+        role: 'R' as RACIRole,
+        createdAt: new Date(),
+        updatedAt: new Date(),
       },
       {
         id: 'assign-3',
         taskId: 'task-2',
         stakeholderId: 'stakeholder-2',
-        role: 'accountable' as RACIRole,
+        role: 'A' as RACIRole,
+        createdAt: new Date(),
+        updatedAt: new Date(),
       },
       {
         id: 'assign-4',
         taskId: 'task-2',
         stakeholderId: 'stakeholder-3',
-        role: 'consulted' as RACIRole,
+        role: 'C' as RACIRole,
+        createdAt: new Date(),
+        updatedAt: new Date(),
       },
     ],
   };
 
   beforeEach(() => {
-    mockProgressCallback = jest.fn();
+    mockProgressCallback = jest.fn((progress: import('../../../types/export').ExportProgress) => {});
     jest.clearAllMocks();
   });
 
@@ -134,31 +169,33 @@ describe('PDFExporter', () => {
 
   describe('Constructor', () => {
     it('should create a PDFExporter instance', () => {
-      exporter = new PDFExporter();
+      exporter = new PDFExporter('test-filename.pdf');
       expect(exporter).toBeInstanceOf(PDFExporter);
     });
 
     it('should accept progress callback', () => {
-      exporter = new PDFExporter(mockProgressCallback);
+      exporter = new PDFExporter('test-filename.pdf', mockProgressCallback);
       expect(exporter).toBeInstanceOf(PDFExporter);
     });
   });
 
   describe('exportMatrix', () => {
     beforeEach(() => {
-      exporter = new PDFExporter(mockProgressCallback);
+      exporter = new PDFExporter('test-filename.pdf', mockProgressCallback);
       mockOutput.mockReturnValue('mock-pdf-buffer');
     });
 
     it('should export matrix to PDF buffer', async () => {
       const options: PDFExportOptions = {
-        format: 'a4',
+        paperSize: 'a4',
         orientation: 'portrait',
         includeHeader: true,
         includeSummary: true,
         includeMatrix: true,
         includeTaskDetails: true,
         includeStakeholderDetails: true,
+        quality: 'standard',
+        includeSignatures: false,
       };
 
       const result = await exporter.exportMatrix(sampleExportData, options);
@@ -171,13 +208,15 @@ describe('PDFExporter', () => {
 
     it('should export with minimal options', async () => {
       const options: PDFExportOptions = {
-        format: 'a4',
+        paperSize: 'a4',
         orientation: 'portrait',
         includeHeader: true,
         includeSummary: false,
         includeMatrix: true,
         includeTaskDetails: false,
         includeStakeholderDetails: false,
+        quality: 'standard',
+        includeSignatures: false,
       };
 
       await exporter.exportMatrix(sampleExportData, options);
@@ -188,13 +227,15 @@ describe('PDFExporter', () => {
 
     it('should export with landscape orientation', async () => {
       const options: PDFExportOptions = {
-        format: 'a4',
+        paperSize: 'a4',
         orientation: 'landscape',
         includeHeader: true,
         includeSummary: true,
         includeMatrix: true,
         includeTaskDetails: true,
         includeStakeholderDetails: true,
+        quality: 'standard',
+        includeSignatures: false,
       };
 
       await exporter.exportMatrix(sampleExportData, options);
@@ -211,13 +252,15 @@ describe('PDFExporter', () => {
       };
 
       const options: PDFExportOptions = {
-        format: 'a4',
+        paperSize: 'a4',
         orientation: 'portrait',
         includeHeader: true,
         includeSummary: true,
         includeMatrix: true,
         includeTaskDetails: true,
         includeStakeholderDetails: true,
+        quality: 'standard',
+        includeSignatures: false,
       };
 
       const result = await exporter.exportMatrix(emptyData, options);
@@ -229,13 +272,15 @@ describe('PDFExporter', () => {
     it('should throw error for invalid data', async () => {
       const invalidData = null as any;
       const options: PDFExportOptions = {
-        format: 'a4',
+        paperSize: 'a4',
         orientation: 'portrait',
         includeHeader: true,
         includeSummary: true,
         includeMatrix: true,
         includeTaskDetails: true,
         includeStakeholderDetails: true,
+        quality: 'standard',
+        includeSignatures: false,
       };
 
       await expect(exporter.exportMatrix(invalidData, options)).rejects.toThrow('Invalid export data');
@@ -261,13 +306,15 @@ describe('PDFExporter', () => {
 
     it('should export matrix data to PDF buffer', async () => {
       const options: PDFExportOptions = {
-        format: 'a4',
+        paperSize: 'a4',
         orientation: 'portrait',
         includeHeader: true,
         includeSummary: true,
         includeMatrix: true,
         includeTaskDetails: true,
         includeStakeholderDetails: true,
+        quality: 'standard',
+        includeSignatures: false,
       };
 
       const result = await exportToPDF(sampleExportData, options);
@@ -277,13 +324,15 @@ describe('PDFExporter', () => {
 
     it('should export with progress tracking', async () => {
       const options: PDFExportOptions = {
-        format: 'a4',
+        paperSize: 'a4',
         orientation: 'portrait',
         includeHeader: true,
         includeSummary: true,
         includeMatrix: true,
         includeTaskDetails: true,
         includeStakeholderDetails: true,
+        quality: 'standard',
+        includeSignatures: false,
       };
 
       const result = await exportToPDF(sampleExportData, options, mockProgressCallback);
@@ -302,13 +351,15 @@ describe('PDFExporter', () => {
 
     it('should include project header when requested', async () => {
       const options: PDFExportOptions = {
-        format: 'a4',
+        paperSize: 'a4',
         orientation: 'portrait',
         includeHeader: true,
         includeSummary: false,
         includeMatrix: true,
         includeTaskDetails: false,
         includeStakeholderDetails: false,
+        quality: 'standard',
+        includeSignatures: false,
       };
 
       await exporter.exportMatrix(sampleExportData, options);
@@ -318,7 +369,7 @@ describe('PDFExporter', () => {
 
     it('should include summary when requested', async () => {
       const options: PDFExportOptions = {
-        format: 'a4',
+        paperSize: 'a4',
         orientation: 'portrait',
         includeHeader: false,
         includeSummary: true,
@@ -336,7 +387,7 @@ describe('PDFExporter', () => {
 
     it('should draw RACI matrix grid', async () => {
       const options: PDFExportOptions = {
-        format: 'a4',
+        paperSize: 'a4',
         orientation: 'portrait',
         includeHeader: false,
         includeSummary: false,
@@ -358,7 +409,7 @@ describe('PDFExporter', () => {
 
     it('should use different colors for RACI roles', async () => {
       const options: PDFExportOptions = {
-        format: 'a4',
+        paperSize: 'a4',
         orientation: 'portrait',
         includeHeader: false,
         includeSummary: false,
@@ -388,13 +439,15 @@ describe('PDFExporter', () => {
       });
 
       const options: PDFExportOptions = {
-        format: 'a4',
+        paperSize: 'a4',
         orientation: 'portrait',
         includeHeader: true,
         includeSummary: true,
         includeMatrix: true,
         includeTaskDetails: true,
         includeStakeholderDetails: true,
+        quality: 'standard',
+        includeSignatures: false,
       };
 
       await expect(exporter.exportMatrix(sampleExportData, options)).rejects.toThrow('PDF export failed');
@@ -402,13 +455,15 @@ describe('PDFExporter', () => {
 
     it('should provide meaningful error messages', async () => {
       const options: PDFExportOptions = {
-        format: 'a4',
+        paperSize: 'a4',
         orientation: 'portrait',
         includeHeader: true,
         includeSummary: true,
         includeMatrix: true,
         includeTaskDetails: true,
         includeStakeholderDetails: true,
+        quality: 'standard',
+        includeSignatures: false,
       };
 
       await expect(exporter.exportMatrix(undefined as any, options)).rejects.toThrow('Invalid export data');
@@ -437,7 +492,7 @@ describe('PDFExporter', () => {
       };
 
       const options: PDFExportOptions = {
-        format: 'a4',
+        paperSize: 'a4',
         orientation: 'landscape',
         includeHeader: true,
         includeSummary: true,
@@ -467,13 +522,15 @@ describe('PDFExporter', () => {
 
     it('should enforce correct PDF options structure', () => {
       const validOptions: PDFExportOptions = {
-        format: 'a4',
+        paperSize: 'a4',
         orientation: 'portrait',
         includeHeader: true,
         includeSummary: true,
         includeMatrix: true,
         includeTaskDetails: true,
         includeStakeholderDetails: true,
+        quality: 'standard',
+        includeSignatures: false,
       };
 
       expect(typeof validOptions.format).toBe('string');
@@ -490,13 +547,15 @@ describe('PDFExporter', () => {
       const startTime = Date.now();
       
       const options: PDFExportOptions = {
-        format: 'a4',
+        paperSize: 'a4',
         orientation: 'portrait',
         includeHeader: true,
         includeSummary: true,
         includeMatrix: true,
         includeTaskDetails: true,
         includeStakeholderDetails: true,
+        quality: 'standard',
+        includeSignatures: false,
       };
 
       await exporter.exportMatrix(sampleExportData, options);

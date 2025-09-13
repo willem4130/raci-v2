@@ -5,6 +5,8 @@ import { useParams } from 'next/navigation'
 import { useState } from 'react'
 import { trpc } from '@/lib/trpc/client'
 import RaciMatrix from '@/components/matrix/raci-matrix'
+import StakeholderManager from '@/components/stakeholders/stakeholder-manager'
+import TaskManager from '@/components/tasks/task-manager'
 import { CSVExportButton } from '@/components/export/csv-export-button'
 import { ExcelExportButton } from '@/components/export/excel-export-button'
 import { PDFExportButton } from '@/components/export/pdf-export-button'
@@ -13,6 +15,7 @@ export default function ProjectDetailPage() {
   const params = useParams()
   const projectId = params.id as string
   const [showExportMenu, setShowExportMenu] = useState(false)
+  const [activeTab, setActiveTab] = useState<'matrix' | 'stakeholders' | 'tasks'>('matrix')
 
   // Fetch project data
   const { data: project, isLoading, error } = trpc.project.get.useQuery({ 
@@ -192,18 +195,112 @@ export default function ProjectDetailPage() {
           </div>
         </div>
 
+        {/* Tab Navigation */}
+        <div className="bg-white rounded-lg shadow-lg border border-gray-200 mb-8">
+          <div className="border-b border-gray-200">
+            <nav className="-mb-px flex space-x-8 px-6" aria-label="Tabs">
+              <button
+                onClick={() => setActiveTab('matrix')}
+                className={`py-4 px-1 border-b-2 font-medium text-sm ${
+                  activeTab === 'matrix'
+                    ? 'border-scex-cyan text-scex-cyan'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
+              >
+                🎯 RACI Matrix
+              </button>
+              <button
+                onClick={() => setActiveTab('stakeholders')}
+                className={`py-4 px-1 border-b-2 font-medium text-sm ${
+                  activeTab === 'stakeholders'
+                    ? 'border-scex-cyan text-scex-cyan'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
+              >
+                👥 Stakeholders ({stakeholders?.items?.length || 0})
+              </button>
+              <button
+                onClick={() => setActiveTab('tasks')}
+                className={`py-4 px-1 border-b-2 font-medium text-sm ${
+                  activeTab === 'tasks'
+                    ? 'border-scex-cyan text-scex-cyan'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
+              >
+                📋 Tasks ({tasks?.items?.length || 0})
+              </button>
+            </nav>
+          </div>
+          
+          {/* Tab Content */}
+          <div className="p-6">
+            {activeTab === 'matrix' && (
+              <div>
+                <h2 className="text-2xl font-semibold text-gray-900 mb-6">RACI Matrix</h2>
+                <RaciMatrix 
+                  projectId={projectId}
+                  tasks={[...(tasks?.items || [])] as any}
+                  stakeholders={[...(stakeholders?.items || [])] as any}
+                  assignments={[...(assignments?.items || [])] as any}
+                />
+              </div>
+            )}
+            
+            {activeTab === 'stakeholders' && (
+              <div>
+                <h2 className="text-2xl font-semibold text-gray-900 mb-6">Manage Stakeholders</h2>
+                <StakeholderManager projectId={projectId} />
+              </div>
+            )}
+            
+            {activeTab === 'tasks' && (
+              <div>
+                <h2 className="text-2xl font-semibold text-gray-900 mb-6">Manage Tasks</h2>
+                <TaskManager projectId={projectId} />
+              </div>
+            )}
+          </div>
+        </div>
+        
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Main RACI Matrix Area */}
+          {/* Summary Cards */}
           <div className="lg:col-span-2">
-            <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-6">
-              <h2 className="text-2xl font-semibold text-gray-900 mb-6">RACI Matrix</h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+              {/* Matrix Health Card */}
+              <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-lg font-semibold text-gray-900">Matrix Health</h3>
+                    <div className="flex items-center mt-2">
+                      <span className="w-3 h-3 bg-green-500 rounded-full mr-2"></span>
+                      <span className="text-sm text-gray-600">Healthy</span>
+                    </div>
+                  </div>
+                  <div className="text-3xl">🎯</div>
+                </div>
+              </div>
               
-              <RaciMatrix 
-                projectId={projectId}
-                tasks={[...(tasks?.items || [])] as any}
-                stakeholders={[...(stakeholders?.items || [])] as any}
-                assignments={[...(assignments?.items || [])] as any}
-              />
+              {/* Stakeholders Card */}
+              <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-lg font-semibold text-gray-900">Stakeholders</h3>
+                    <p className="text-2xl font-bold text-scex-cyan mt-1">{stakeholders?.items?.length || 0}</p>
+                  </div>
+                  <div className="text-3xl">👥</div>
+                </div>
+              </div>
+              
+              {/* Tasks Card */}
+              <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-lg font-semibold text-gray-900">Tasks</h3>
+                    <p className="text-2xl font-bold text-scex-cyan mt-1">{tasks?.items?.length || 0}</p>
+                  </div>
+                  <div className="text-3xl">📋</div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -351,23 +448,27 @@ export default function ProjectDetailPage() {
 
             {/* System Status */}
             <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">System Status</h3>
-              <div className="space-y-2 text-sm">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">🚧 Development Status</h3>
+              <div className="space-y-2 text-sm !text-black">
                 <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 bg-green-500 rounded-full"></span>
-                  <span>Backend APIs</span>
+                  <span className="w-3 h-3 bg-green-500 rounded-full"></span>
+                  <span className="!text-black">Backend APIs - Complete</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 bg-green-500 rounded-full"></span>
-                  <span>Database</span>
+                  <span className="w-3 h-3 bg-green-500 rounded-full"></span>
+                  <span className="!text-black">Project Creation from Templates - Complete</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 bg-green-500 rounded-full"></span>
-                  <span>RACI Matrix</span>
+                  <span className="w-3 h-3 bg-yellow-500 rounded-full"></span>
+                  <span className="!text-black">RACI Matrix Grid - In Progress</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 bg-green-500 rounded-full"></span>
-                  <span>Project Creation</span>
+                  <span className="w-3 h-3 bg-gray-400 rounded-full"></span>
+                  <span className="!text-black">Matrix Editing Interface - Coming Next</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-3 h-3 bg-gray-400 rounded-full"></span>
+                  <span className="!text-black">Export Functionality - Planned</span>
                 </div>
               </div>
               <div className="mt-4 p-3 bg-green-50 rounded-lg border border-green-200">

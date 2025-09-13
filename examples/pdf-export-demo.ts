@@ -262,9 +262,12 @@ export async function demonstratePDFExport(): Promise<void> {
     // 3. Custom Configuration Export
     console.log('\n⚙️ Creating custom configured PDF export...');
     const customPdfBuffer = await exporter.exportMatrix(mockMatrixData, {
-      includeMetadata: true,
-      includeValidation: true,
-      includeWorkload: true,
+      paperSize: 'a4',
+      includeHeader: true,
+      includeSummary: true,
+      includeMatrix: true,
+      includeTaskDetails: true,
+      includeStakeholderDetails: true,
       includeSignatures: true,
       pdfConfig: {
         ...defaultPDFConfig,
@@ -290,7 +293,7 @@ export async function demonstratePDFExport(): Promise<void> {
     console.log('\n📝 Filename generation examples:');
     const filenames = [
       generatePDFFilename('Website Redesign', {}),
-      generatePDFFilename('Website Redesign', { fileName: 'SCEX_Website_Final' }),
+      generatePDFFilename('Website Redesign', {}),
     ];
     filenames.forEach(filename => console.log(`   - ${filename}`));
     

@@ -507,7 +507,7 @@ export const templatesRouter = createTRPCRouter({
   list: publicProcedure
     .input(TemplateQuerySchema.optional())
     .query(async ({ input }): Promise<TemplateGalleryResponse> => {
-      const queryInput = input || {};
+      const queryInput = input || {} as any;
       const transformedInput = {
         filters: {
           category: queryInput.category ? [queryInput.category] : undefined,
@@ -534,7 +534,7 @@ export const templatesRouter = createTRPCRouter({
   getAll: publicProcedure
     .input(TemplateQuerySchema.optional())
     .query(async ({ input }): Promise<TemplateGalleryResponse> => {
-      const queryInput = input || {};
+      const queryInput = input || {} as any;
       const transformedInput = {
         filters: {
           category: queryInput.category ? [queryInput.category] : undefined,
@@ -558,25 +558,26 @@ export const templatesRouter = createTRPCRouter({
    * Get template gallery with filtering, sorting, and pagination
    */
   getTemplateGallery: publicProcedure
-    .input(TemplateQuerySchema)
+    .input(TemplateQuerySchema.optional())
     .query(async ({ input }): Promise<TemplateGalleryResponse> => {
       try {
+        const inputData = input || {} as any;
         // Transform the flat input into the expected nested structure
         const queryInput = {
           filters: {
-            category: input.category ? [input.category] : undefined,
-            tags: input.tags || undefined,
+            category: inputData.category ? [inputData.category] : undefined,
+            tags: inputData.tags || undefined,
             complexity: undefined,
             status: undefined,
             isBuiltIn: undefined,
             isPublic: undefined,
             minRating: undefined,
-            search: input.search || undefined
+            search: inputData.search || undefined
           },
-          sortBy: input.sortBy || 'name',
-          sortOrder: input.sortOrder || 'desc',
-          page: input.page || 1,
-          limit: input.limit || 10
+          sortBy: inputData.sortBy || 'name',
+          sortOrder: inputData.sortOrder || 'desc',
+          page: inputData.page || 1,
+          limit: inputData.limit || 10
         };
         
         return await getTemplatesWithFilters(queryInput);

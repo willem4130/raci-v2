@@ -360,6 +360,7 @@ export const CreateTaskSchema = TaskSchema.omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+  createdBy: true,
   updatedBy: true,
   deletedAt: true,
   isDeleted: true,
@@ -556,7 +557,7 @@ export const BulkStakeholderCreationSchema = z.object({
  */
 export const PaginationParamsSchema = z.object({
   page: z.number().int().min(1).default(1),
-  limit: z.number().int().min(1).max(1000).default(50),
+  limit: z.number().int().min(1).max(10000).default(50), // Increased limit for RACI matrix operations
   sortBy: z.string().default('createdAt'),
   sortOrder: z.enum(['asc', 'desc']).default('desc'),
 });

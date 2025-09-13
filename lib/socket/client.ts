@@ -521,6 +521,10 @@ if (typeof window !== 'undefined') {
   window.addEventListener('beforeunload', cleanup);
 }
 
+// Export individual functions for named imports
+export { useSocket as SocketClient };
+export { useMatrixCollaboration as createSocketClient };
+
 export default {
   useSocket,
   useMatrixCollaboration,

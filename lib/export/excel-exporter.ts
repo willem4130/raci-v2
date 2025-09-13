@@ -538,7 +538,7 @@ export class ExcelExporter {
 
     // Auto-fit columns if requested
     if (options.autoFitColumns) {
-      worksheet.columns.forEach(column => {
+      worksheet.columns.forEach((column: any) => {
         if (column.width && column.width < 8) {
           column.width = 8; // Minimum width
         }
@@ -633,10 +633,10 @@ export class ExcelExporter {
    * Apply final formatting to all worksheets
    */
   private async applyFinalFormatting(options: ExportOptions): Promise<void> {
-    this.workbook.eachSheet(worksheet => {
+    this.workbook.eachSheet((worksheet: any) => {
       // Ensure all cells have proper borders
-      worksheet.eachRow({ includeEmpty: false }, row => {
-        row.eachCell({ includeEmpty: false }, cell => {
+      worksheet.eachRow({ includeEmpty: false }, (row: any) => {
+        row.eachCell({ includeEmpty: false }, (cell: any) => {
           if (!cell.style.border) {
             cell.style = { ...cell.style, ...excelStyles.border } as any;
           }
