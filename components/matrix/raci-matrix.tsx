@@ -3,8 +3,9 @@
 import React, { useState, useMemo } from 'react'
 import { trpc } from '@/lib/trpc/client'
 import { RaciValidator } from '@/lib/validation/raci-validator'
+import { ValidationEngine } from '@/lib/raci/validation-engine'
+import TaskConflictWarning from '@/components/ui/task-conflict-warning'
 import type { Task, Stakeholder, RaciAssignment } from '@prisma/client'
-import { useQueryClient } from '@tanstack/react-query'
 
 // Type alias for the Assignment to match component usage
 interface Assignment {
@@ -35,6 +36,8 @@ export default function RaciMatrix({ projectId, tasks, stakeholders, assignments
   const [copiedCells, setCopiedCells] = useState<{ taskId: string; stakeholderId: string; role: 'R' | 'A' | 'C' | 'I' }[]>([])
   const [dragStart, setDragStart] = useState<{ taskId: string; stakeholderId: string } | null>(null)
   const [validationErrors, setValidationErrors] = useState<string[]>([])
+  const [showAddStakeholderModal, setShowAddStakeholderModal] = useState(false)
+  const [showAddTaskModal, setShowAddTaskModal] = useState(false)
 
   // Initialize validator and get validation results
   const validator = useMemo(() => {
@@ -48,15 +51,51 @@ export default function RaciMatrix({ projectId, tasks, stakeholders, assignments
   const validationSummary = useMemo(() => {
     return validator.getValidationSummary()
   }, [validator])
+
+  // Add ValidationEngine conflicts for detailed popup
+  const validationEngineResult = useMemo(() => {
+    if (!tasks || !stakeholders || !assignments) {
+      return { conflicts: [] }
+    }
+
+    const validationEngine = new ValidationEngine()
+
+    // Create a minimal matrix object for validation context
+    const matrix = {
+      id: projectId,
+      settings: {
+        enforceAccountableRule: true,
+        requireResponsible: true,
+        allowMultipleAccountable: false
+      }
+    }
+
+    const validationContext = {
+      matrix,
+      tasks,
+      stakeholders,
+      assignments
+    }
+
+    try {
+      const result = validationEngine.validateMatrix(validationContext)
+      return { conflicts: result.issues || [] }
+    } catch (error) {
+      console.error('ValidationEngine error:', error)
+      return { conflicts: [] }
+    }
+  }, [tasks, stakeholders, assignments, projectId])
   
-  const queryClient = useQueryClient()
+  const utils = trpc.useUtils()
   
   const createAssignmentMutation = trpc.assignment.create.useMutation({
     onSuccess: () => {
-      // Invalidate relevant queries to trigger real-time updates
-      queryClient.invalidateQueries({ queryKey: ['assignment'] })
-      queryClient.invalidateQueries({ queryKey: ['task'] })
-      queryClient.invalidateQueries({ queryKey: ['stakeholder'] })
+      // Use tRPC utils for proper type-safe invalidation
+      utils.assignment.list.invalidate({ matrixId: projectId, page: 1, limit: 1000 })
+      utils.task.list.invalidate({ matrixId: projectId, page: 1, limit: 100 })
+      utils.stakeholder.list.invalidate({ projectId, page: 1, limit: 100 })
+      // Also invalidate all assignment queries
+      utils.assignment.invalidate()
     },
     onError: (error) => {
       console.error('Failed to create assignment:', error)
@@ -65,10 +104,12 @@ export default function RaciMatrix({ projectId, tasks, stakeholders, assignments
 
   const updateAssignmentMutation = trpc.assignment.update.useMutation({
     onSuccess: () => {
-      // Invalidate relevant queries to trigger real-time updates
-      queryClient.invalidateQueries({ queryKey: ['assignment'] })
-      queryClient.invalidateQueries({ queryKey: ['task'] })
-      queryClient.invalidateQueries({ queryKey: ['stakeholder'] })
+      // Use tRPC utils for proper type-safe invalidation
+      utils.assignment.list.invalidate({ matrixId: projectId, page: 1, limit: 1000 })
+      utils.task.list.invalidate({ matrixId: projectId, page: 1, limit: 100 })
+      utils.stakeholder.list.invalidate({ projectId, page: 1, limit: 100 })
+      // Also invalidate all assignment queries
+      utils.assignment.invalidate()
     },
     onError: (error) => {
       console.error('Failed to update assignment:', error)
@@ -77,13 +118,43 @@ export default function RaciMatrix({ projectId, tasks, stakeholders, assignments
 
   const deleteAssignmentMutation = trpc.assignment.delete.useMutation({
     onSuccess: () => {
-      // Invalidate relevant queries to trigger real-time updates
-      queryClient.invalidateQueries({ queryKey: ['assignment'] })
-      queryClient.invalidateQueries({ queryKey: ['task'] })
-      queryClient.invalidateQueries({ queryKey: ['stakeholder'] })
+      // Use tRPC utils for proper type-safe invalidation
+      utils.assignment.list.invalidate({ matrixId: projectId, page: 1, limit: 1000 })
+      utils.task.list.invalidate({ matrixId: projectId, page: 1, limit: 100 })
+      utils.stakeholder.list.invalidate({ projectId, page: 1, limit: 100 })
+      // Also invalidate all assignment queries
+      utils.assignment.invalidate()
     },
     onError: (error) => {
       console.error('Failed to delete assignment:', error)
+    }
+  })
+
+  const createTaskMutation = trpc.task.create.useMutation({
+    onSuccess: () => {
+      // Use tRPC utils for proper type-safe invalidation
+      utils.task.list.invalidate({ matrixId: projectId, page: 1, limit: 100 })
+      utils.assignment.list.invalidate({ matrixId: projectId, page: 1, limit: 1000 })
+      // Also invalidate broader keys for other components
+      utils.task.invalidate()
+      setShowAddTaskModal(false)
+    },
+    onError: (error) => {
+      console.error('Failed to create task:', error)
+    }
+  })
+
+  const createStakeholderMutation = trpc.stakeholder.create.useMutation({
+    onSuccess: () => {
+      // Use tRPC utils for proper type-safe invalidation
+      utils.stakeholder.list.invalidate({ projectId, page: 1, limit: 100 })
+      utils.assignment.list.invalidate({ matrixId: projectId, page: 1, limit: 1000 })
+      // Also invalidate broader keys for other components
+      utils.stakeholder.invalidate()
+      setShowAddStakeholderModal(false)
+    },
+    onError: (error) => {
+      console.error('Failed to create stakeholder:', error)
     }
   })
 
@@ -127,9 +198,23 @@ export default function RaciMatrix({ projectId, tasks, stakeholders, assignments
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [handleKeyDown])
 
-  // Helper function to get assignment for a task-stakeholder combination
-  const getAssignment = (taskId: string, stakeholderId: string) => {
-    return assignments?.find(a => a.taskId === taskId && a.stakeholderId === stakeholderId)
+  // Helper function to get assignments for a task-stakeholder combination (can be multiple now)
+  const getAssignments = (taskId: string, stakeholderId: string) => {
+    return assignments?.filter(a => a.taskId === taskId && a.stakeholderId === stakeholderId) || []
+  }
+
+  // Helper function to get assignment for a specific role (backward compatibility)
+  const getAssignment = (taskId: string, stakeholderId: string, role?: string) => {
+    const taskAssignments = getAssignments(taskId, stakeholderId)
+    if (role) {
+      return taskAssignments.find(a => a.role === role)
+    }
+    return taskAssignments[0] // Return first assignment for compatibility
+  }
+
+  // Helper function to check if a stakeholder has a specific role for a task
+  const hasRole = (taskId: string, stakeholderId: string, role: string) => {
+    return getAssignments(taskId, stakeholderId).some(a => a.role === role)
   }
 
   // Helper function to create cell key
@@ -205,7 +290,6 @@ export default function RaciMatrix({ projectId, tasks, stakeholders, assignments
           })
         } else {
           createAssignmentMutation.mutate({
-            matrixId: projectId,
             taskId,
             stakeholderId,
             role: copiedCell.role
@@ -230,7 +314,6 @@ export default function RaciMatrix({ projectId, tasks, stakeholders, assignments
           })
         } else {
           createAssignmentMutation.mutate({
-            matrixId: projectId,
             taskId,
             stakeholderId,
             role: copiedRole
@@ -341,7 +424,6 @@ export default function RaciMatrix({ projectId, tasks, stakeholders, assignments
           createAssignmentMutation.mutate({
             taskId,
             stakeholderId,
-            matrixId: projectId,
             role: role,
           })
         }
@@ -363,30 +445,20 @@ export default function RaciMatrix({ projectId, tasks, stakeholders, assignments
         return
       }
       
-      // Single cell assignment (existing behavior)
-      const existingAssignment = getAssignment(selectedCell.taskId, selectedCell.stakeholderId)
+      // Single cell assignment with multiple role support
+      const specificRoleAssignment = getAssignment(selectedCell.taskId, selectedCell.stakeholderId, role)
       
-      if (existingAssignment) {
-        if (existingAssignment.role === role) {
-          // Same role clicked, remove assignment
-          deleteAssignmentMutation.mutate({ 
-            taskId: existingAssignment.taskId, 
-            stakeholderId: existingAssignment.stakeholderId 
-          })
-        } else {
-          // Different role, update assignment
-          updateAssignmentMutation.mutate({
-            taskId: existingAssignment.taskId,
-            stakeholderId: existingAssignment.stakeholderId,
-            role: role
-          })
-        }
+      if (specificRoleAssignment) {
+        // Same role clicked, remove this specific role assignment
+        deleteAssignmentMutation.mutate({ 
+          taskId: specificRoleAssignment.taskId, 
+          stakeholderId: specificRoleAssignment.stakeholderId 
+        })
       } else {
         // No assignment exists, create new one
         createAssignmentMutation.mutate({
           taskId: selectedCell.taskId,
           stakeholderId: selectedCell.stakeholderId,
-          matrixId: projectId,
           role: role,
         })
       }
@@ -619,6 +691,21 @@ export default function RaciMatrix({ projectId, tasks, stakeholders, assignments
                     </div>
                   </th>
                 ))}
+                {/* Add Stakeholder Button */}
+                <th className="px-3 py-3 text-center border-r border-gray-200 min-w-[120px]">
+                  <button
+                    onClick={() => setShowAddStakeholderModal(true)}
+                    className="flex flex-col items-center gap-1 p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-md transition-colors group"
+                    title="Add New Stakeholder"
+                  >
+                    <div className="w-6 h-6 rounded-full border-2 border-dashed border-gray-300 group-hover:border-gray-400 flex items-center justify-center">
+                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                      </svg>
+                    </div>
+                    <div className="text-xs font-medium">Add Stakeholder</div>
+                  </button>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -633,16 +720,11 @@ export default function RaciMatrix({ projectId, tasks, stakeholders, assignments
                       <div className="relative">
                         <div className="font-medium text-gray-900 text-sm flex items-center gap-2">
                           {task.name}
-                          {hasError && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800" title={taskValidation?.errors?.map((e: any) => e.message).join('; ')}>
-                              Error
-                            </span>
-                          )}
-                          {!hasError && hasWarning && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800" title={taskValidation?.warnings?.map((w: any) => w.message).join('; ')}>
-                              Warning
-                            </span>
-                          )}
+                          <TaskConflictWarning
+                            taskId={task.id}
+                            conflicts={validationEngineResult.conflicts}
+                            className="flex-shrink-0"
+                          />
                       </div>
                       {task.description && (
                         <div className="text-xs text-gray-500 mt-1 line-clamp-2">{task.description}</div>
@@ -673,7 +755,7 @@ export default function RaciMatrix({ projectId, tasks, stakeholders, assignments
                     </div>
                   </td>
                   {stakeholders.map((stakeholder) => {
-                    const assignment = getAssignment(task.id, stakeholder.id)
+                    const assignments = getAssignments(task.id, stakeholder.id)
                     const isSelected = selectedCell?.taskId === task.id && selectedCell?.stakeholderId === stakeholder.id
                     const isMultiSelected = isCellSelected(task.id, stakeholder.id)
                     
@@ -682,16 +764,26 @@ export default function RaciMatrix({ projectId, tasks, stakeholders, assignments
                         <div className="relative">
                           <button
                             onClick={(e) => handleCellClick(task.id, stakeholder.id, e)}
-                            className={`w-10 h-10 rounded-md flex items-center justify-center text-sm font-medium transition-all relative ${
-                              assignment 
-                                ? `${RACI_ROLES[assignment.role].color} hover:opacity-80` 
+                            className={`w-10 h-10 rounded-md flex items-center justify-center text-xs font-medium transition-all relative ${
+                              assignments.length > 0
+                                ? assignments.length === 1 
+                                  ? `${RACI_ROLES[assignments[0].role].color} hover:opacity-80`
+                                  : 'bg-gradient-to-br from-blue-500 to-purple-500 text-white hover:opacity-80'
                                 : 'bg-gray-100 hover:bg-gray-200 text-gray-400'
                             } ${isSelected && !isMultiSelectMode ? 'ring-2 ring-scex-cyan' : ''} ${
                               isMultiSelected ? 'ring-2 ring-scex-purple shadow-lg' : ''
                             } ${hasError ? 'ring-2 ring-red-500' : hasWarning ? 'ring-1 ring-yellow-400' : ''}`}
-                            title={hasError ? 'This assignment has validation errors' : hasWarning ? 'This assignment has validation warnings' : ''}
+                            title={
+                              assignments.length > 0 
+                                ? assignments.map(a => `${a.role}: ${RACI_ROLES[a.role].description}`).join('\n')
+                                : hasError ? 'This assignment has validation errors' : hasWarning ? 'This assignment has validation warnings' : 'Click to assign role'
+                            }
                           >
-                            {assignment ? assignment.role : '+'}
+                            {assignments.length > 0 
+                              ? assignments.length === 1 
+                                ? assignments[0].role 
+                                : assignments.map(a => a.role).join('')
+                              : '+'}
                             {isMultiSelected && (
                               <div className="absolute -top-1 -right-1 w-3 h-3 bg-scex-purple rounded-full border-2 border-white"></div>
                             )}
@@ -709,6 +801,27 @@ export default function RaciMatrix({ projectId, tasks, stakeholders, assignments
                 </tr>
                 )
               })}
+              {/* Add Task Row */}
+              <tr className="bg-gray-50 border-t-2 border-gray-200">
+                <td className="px-4 py-3 border-r border-gray-200">
+                  <button
+                    onClick={() => setShowAddTaskModal(true)}
+                    className="flex items-center gap-2 p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-md transition-colors group w-full"
+                    title="Add New Task"
+                  >
+                    <div className="w-6 h-6 rounded border-2 border-dashed border-gray-300 group-hover:border-gray-400 flex items-center justify-center">
+                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                      </svg>
+                    </div>
+                    <span className="text-sm font-medium">Add New Task</span>
+                  </button>
+                </td>
+                {stakeholders.map((stakeholder) => (
+                  <td key={stakeholder.id} className="px-3 py-3 border-r border-gray-200"></td>
+                ))}
+                <td className="px-3 py-3 border-r border-gray-200"></td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -791,6 +904,208 @@ export default function RaciMatrix({ projectId, tasks, stakeholders, assignments
                 )
               )}
             </div>
+          </div>
+        </div>
+      )}
+      
+      {/* Add Stakeholder Modal */}
+      {showAddStakeholderModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">Add New Stakeholder</h3>
+            <form onSubmit={(e) => {
+              e.preventDefault()
+              const formData = new FormData(e.currentTarget)
+              const name = formData.get('name') as string
+              const email = formData.get('email') as string
+              const role = formData.get('role') as string
+              const department = formData.get('department') as string
+              
+              if (name.trim()) {
+                createStakeholderMutation.mutate({
+                  projectId,
+                  name: name.trim(),
+                  email: email.trim() || undefined,
+                  role: role.trim() || undefined,
+                  department: department.trim() || undefined
+                })
+              }
+            }}>
+              <div className="space-y-4">
+                <div>
+                  <label htmlFor="stakeholder-name" className="block text-sm font-medium text-gray-700 mb-1">
+                    Name *
+                  </label>
+                  <input
+                    id="stakeholder-name"
+                    name="name"
+                    type="text"
+                    required
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-scex-cyan focus:border-transparent text-black"
+                    placeholder="Enter stakeholder name"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="stakeholder-email" className="block text-sm font-medium text-gray-700 mb-1">
+                    Email
+                  </label>
+                  <input
+                    id="stakeholder-email"
+                    name="email"
+                    type="email"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-scex-cyan focus:border-transparent text-black"
+                    placeholder="Enter email address"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="stakeholder-role" className="block text-sm font-medium text-gray-700 mb-1">
+                    Role
+                  </label>
+                  <input
+                    id="stakeholder-role"
+                    name="role"
+                    type="text"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-scex-cyan focus:border-transparent text-black"
+                    placeholder="e.g. Project Manager, Developer"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="stakeholder-department" className="block text-sm font-medium text-gray-700 mb-1">
+                    Department
+                  </label>
+                  <input
+                    id="stakeholder-department"
+                    name="department"
+                    type="text"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-scex-cyan focus:border-transparent text-black"
+                    placeholder="e.g. Engineering, Marketing"
+                  />
+                </div>
+              </div>
+              <div className="flex gap-3 mt-6">
+                <button
+                  type="button"
+                  onClick={() => setShowAddStakeholderModal(false)}
+                  className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={createStakeholderMutation.isLoading}
+                  className="flex-1 px-4 py-2 bg-scex-cyan text-white rounded-lg hover:bg-scex-cyan-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {createStakeholderMutation.isLoading ? 'Adding...' : 'Add Stakeholder'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      
+      {/* Add Task Modal */}
+      {showAddTaskModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">Add New Task</h3>
+            <form onSubmit={(e) => {
+              e.preventDefault()
+              const formData = new FormData(e.currentTarget)
+              const name = formData.get('name') as string
+              const description = formData.get('description') as string
+              const priority = formData.get('priority') as string
+              const category = formData.get('category') as string
+              
+              if (name.trim() && category.trim()) {
+                createTaskMutation.mutate({
+                  name: name.trim(),
+                  description: description.trim() || undefined,
+                  priority: priority as 'low' | 'medium' | 'high',
+                  category: category as 'planning' | 'development' | 'testing' | 'deployment' | 'documentation' | 'review' | 'approval' | 'maintenance' | 'other',
+                  matrixId: projectId
+                })
+              }
+            }}>
+              <div className="space-y-4">
+                <div>
+                  <label htmlFor="task-name" className="block text-sm font-medium text-gray-700 mb-1">
+                    Task Name *
+                  </label>
+                  <input
+                    id="task-name"
+                    name="name"
+                    type="text"
+                    required
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-scex-cyan focus:border-transparent text-black"
+                    placeholder="Enter task name"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="task-description" className="block text-sm font-medium text-gray-700 mb-1">
+                    Description
+                  </label>
+                  <textarea
+                    id="task-description"
+                    name="description"
+                    rows={3}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-scex-cyan focus:border-transparent text-black"
+                    placeholder="Enter task description"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="task-priority" className="block text-sm font-medium text-gray-700 mb-1">
+                    Priority
+                  </label>
+                  <select
+                    id="task-priority"
+                    name="priority"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-scex-cyan focus:border-transparent text-black"
+                  >
+                    <option value="medium">Medium</option>
+                    <option value="low">Low</option>
+                    <option value="high">High</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="task-category" className="block text-sm font-medium text-gray-700 mb-1">
+                    Category
+                  </label>
+                  <select
+                    id="task-category"
+                    name="category"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-scex-cyan focus:border-transparent text-black"
+                    required
+                  >
+                    <option value="">Select a category</option>
+                    <option value="planning">Planning</option>
+                    <option value="development">Development</option>
+                    <option value="testing">Testing</option>
+                    <option value="deployment">Deployment</option>
+                    <option value="documentation">Documentation</option>
+                    <option value="review">Review</option>
+                    <option value="approval">Approval</option>
+                    <option value="maintenance">Maintenance</option>
+                    <option value="other">Other</option>
+                  </select>
+                </div>
+              </div>
+              <div className="flex gap-3 mt-6">
+                <button
+                  type="button"
+                  onClick={() => setShowAddTaskModal(false)}
+                  className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={createTaskMutation.isLoading}
+                  className="flex-1 px-4 py-2 bg-scex-cyan text-white rounded-lg hover:bg-scex-cyan-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {createTaskMutation.isLoading ? 'Adding...' : 'Add Task'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

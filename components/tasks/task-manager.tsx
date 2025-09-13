@@ -1,8 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { trpc } from '@/lib/trpc/client'
 import { useQueryClient } from '@tanstack/react-query'
+import { ValidationEngine } from '@/lib/raci/validation-engine'
+import TaskConflictWarning from '@/components/ui/task-conflict-warning'
 
 interface Task {
   id: string
@@ -54,6 +56,53 @@ export default function TaskManager({ projectId }: TaskManagerProps) {
     page: 1,
     limit: 100
   })
+
+  // Fetch stakeholders and assignments for validation
+  const { data: stakeholdersResponse } = trpc.stakeholder.list.useQuery({
+    projectId,
+    page: 1,
+    limit: 100
+  })
+
+  const { data: assignmentsResponse } = trpc.assignment.list.useQuery({
+    matrixId: projectId,
+    page: 1,
+    limit: 1000
+  })
+
+  // Initialize validation engine and get conflicts
+  const validationResult = useMemo(() => {
+    if (!tasksResponse?.items || !stakeholdersResponse?.items || !assignmentsResponse?.items) {
+      return { conflicts: [] }
+    }
+
+    const validationEngine = new ValidationEngine()
+
+    // Create a minimal matrix object for validation context
+    const matrix = {
+      id: projectId,
+      settings: {
+        enforceAccountableRule: true,
+        requireResponsible: true,
+        allowMultipleAccountable: false
+      }
+    }
+
+    const validationContext = {
+      matrix,
+      tasks: tasksResponse.items,
+      stakeholders: stakeholdersResponse.items,
+      assignments: assignmentsResponse.items
+    }
+
+    try {
+      const result = validationEngine.validateMatrix(validationContext)
+      return { conflicts: result.issues || [] }
+    } catch (error) {
+      console.error('Validation error:', error)
+      return { conflicts: [] }
+    }
+  }, [tasksResponse?.items, stakeholdersResponse?.items, assignmentsResponse?.items, projectId])
 
   // Create task mutation
   const createTaskMutation = trpc.task.create.useMutation({
@@ -166,7 +215,7 @@ export default function TaskManager({ projectId }: TaskManagerProps) {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold text-gray-900">
+        <h3 className="text-lg font-semibold text-black">
           Tasks ({tasksResponse?.items?.length || 0})
         </h3>
         <button
@@ -185,7 +234,7 @@ export default function TaskManager({ projectId }: TaskManagerProps) {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           {/* Search */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-black mb-1">
               Search
             </label>
             <input
@@ -199,7 +248,7 @@ export default function TaskManager({ projectId }: TaskManagerProps) {
 
           {/* Category Filter */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-black mb-1">
               Category
             </label>
             <select
@@ -222,7 +271,7 @@ export default function TaskManager({ projectId }: TaskManagerProps) {
 
           {/* Status Filter */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-black mb-1">
               Status
             </label>
             <select
@@ -241,7 +290,7 @@ export default function TaskManager({ projectId }: TaskManagerProps) {
 
           {/* Priority Filter */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-black mb-1">
               Priority
             </label>
             <select
@@ -270,16 +319,17 @@ export default function TaskManager({ projectId }: TaskManagerProps) {
             getStatusBadgeColor={getStatusBadgeColor}
             getPriorityBadgeColor={getPriorityBadgeColor}
             getCategoryBadgeColor={getCategoryBadgeColor}
+            conflicts={validationResult.conflicts}
           />
         ))}
 
         {(!tasksResponse?.items || tasksResponse.items.length === 0) && (
-          <div className="text-center py-8 text-gray-500">
+          <div className="text-center py-8 text-black">
             <svg className="w-12 h-12 mx-auto text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
             </svg>
-            <p className="text-lg font-medium text-gray-900 mb-2">No tasks yet</p>
-            <p className="text-gray-600 mb-4">Add tasks to start building your RACI matrix</p>
+            <p className="text-lg font-medium text-black mb-2">No tasks yet</p>
+            <p className="text-black mb-4">Add tasks to start building your RACI matrix</p>
             <button
               onClick={handleAddTask}
               className="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-scex-cyan hover:bg-scex-cyan-hover rounded-md"
@@ -328,24 +378,39 @@ interface TaskCardProps {
   getStatusBadgeColor: (status: string) => string
   getPriorityBadgeColor: (priority: string) => string
   getCategoryBadgeColor: (category: string) => string
+  conflicts?: Array<{
+    id: string
+    ruleType: string
+    severity: 'error' | 'warning' | 'info'
+    message: string
+    taskId: string | null
+    stakeholderId: string | null
+    suggestions: string[]
+  }>
 }
 
-function TaskCard({ 
-  task, 
-  onEdit, 
-  onDelete, 
-  getStatusBadgeColor, 
-  getPriorityBadgeColor, 
-  getCategoryBadgeColor 
+function TaskCard({
+  task,
+  onEdit,
+  onDelete,
+  getStatusBadgeColor,
+  getPriorityBadgeColor,
+  getCategoryBadgeColor,
+  conflicts = []
 }: TaskCardProps) {
   return (
     <div className="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
       <div className="flex items-start justify-between">
         <div className="flex-1 min-w-0">
           <div className="flex items-center space-x-3 mb-2">
-            <h4 className="text-sm font-medium text-gray-900 truncate">
+            <h4 className="text-sm font-medium text-black truncate">
               {task.name}
             </h4>
+            <TaskConflictWarning
+              taskId={task.id}
+              conflicts={conflicts}
+              className="flex-shrink-0"
+            />
             <div className="flex items-center space-x-2">
               <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${getStatusBadgeColor(task.status)}`}>
                 {task.status.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
@@ -360,10 +425,10 @@ function TaskCard({
           </div>
           
           {task.description && (
-            <p className="text-sm text-gray-600 mb-2 line-clamp-2">{task.description}</p>
+            <p className="text-sm text-black mb-2 line-clamp-2">{task.description}</p>
           )}
           
-          <div className="flex items-center text-xs text-gray-500 space-x-4">
+          <div className="flex items-center text-xs text-black space-x-4">
             <span>Order: {task.order}</span>
             {task.dueDate && (
               <span>Due: {new Date(task.dueDate).toLocaleDateString()}</span>
@@ -376,7 +441,7 @@ function TaskCard({
         <div className="flex items-center space-x-1 ml-4">
           <button
             onClick={() => onEdit(task)}
-            className="p-1 text-gray-400 hover:text-gray-600 rounded-md hover:bg-gray-100"
+            className="p-1 text-gray-400 hover:text-black rounded-md hover:bg-gray-100"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -448,12 +513,12 @@ function TaskFormModal({
       <div className="bg-white rounded-lg shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto">
         <div className="p-6">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-gray-900">
+            <h3 className="text-lg font-semibold text-black">
               {task ? 'Edit Task' : 'Add New Task'}
             </h3>
             <button
               onClick={onClose}
-              className="text-gray-400 hover:text-gray-600"
+              className="text-gray-400 hover:text-black"
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -464,43 +529,46 @@ function TaskFormModal({
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Name */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-black mb-1">
                 Task Name <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
                 value={formData.name}
                 onChange={(e) => handleInputChange('name', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-scex-cyan focus:border-scex-cyan"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-scex-cyan focus:border-scex-cyan text-black placeholder-gray-400"
                 placeholder="Enter task name"
                 required
+                style={{ color: '#111827' }}
               />
             </div>
 
             {/* Description */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-black mb-1">
                 Description
               </label>
               <textarea
                 value={formData.description}
                 onChange={(e) => handleInputChange('description', e.target.value)}
                 rows={3}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-scex-cyan focus:border-scex-cyan"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-scex-cyan focus:border-scex-cyan text-black placeholder-gray-400"
                 placeholder="Enter task description"
+                style={{ color: '#111827' }}
               />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               {/* Category */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-black mb-1">
                   Category
                 </label>
                 <select
                   value={formData.category}
                   onChange={(e) => handleInputChange('category', e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-scex-cyan focus:border-scex-cyan"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-scex-cyan focus:border-scex-cyan text-black"
+                  style={{ color: '#111827' }}
                 >
                   <option value="planning">Planning</option>
                   <option value="development">Development</option>
@@ -516,13 +584,14 @@ function TaskFormModal({
 
               {/* Priority */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-black mb-1">
                   Priority
                 </label>
                 <select
                   value={formData.priority}
                   onChange={(e) => handleInputChange('priority', e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-scex-cyan focus:border-scex-cyan"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-scex-cyan focus:border-scex-cyan text-black"
+                  style={{ color: '#111827' }}
                 >
                   <option value="low">Low</option>
                   <option value="medium">Medium</option>
@@ -535,13 +604,14 @@ function TaskFormModal({
             <div className="grid grid-cols-2 gap-4">
               {/* Status */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-black mb-1">
                   Status
                 </label>
                 <select
                   value={formData.status}
                   onChange={(e) => handleInputChange('status', e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-scex-cyan focus:border-scex-cyan"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-scex-cyan focus:border-scex-cyan text-black"
+                  style={{ color: '#111827' }}
                 >
                   <option value="not_started">Not Started</option>
                   <option value="in_progress">In Progress</option>
@@ -553,30 +623,32 @@ function TaskFormModal({
 
               {/* Order */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-black mb-1">
                   Order
                 </label>
                 <input
                   type="number"
                   value={formData.order}
                   onChange={(e) => handleInputChange('order', parseInt(e.target.value) || 0)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-scex-cyan focus:border-scex-cyan"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-scex-cyan focus:border-scex-cyan text-black placeholder-gray-400"
                   placeholder="0"
                   min="0"
+                  style={{ color: '#111827' }}
                 />
               </div>
             </div>
 
             {/* Due Date */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-black mb-1">
                 Due Date
               </label>
               <input
                 type="date"
                 value={formData.dueDate}
                 onChange={(e) => handleInputChange('dueDate', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-scex-cyan focus:border-scex-cyan"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-scex-cyan focus:border-scex-cyan text-black"
+                style={{ color: '#111827' }}
               />
             </div>
 
@@ -585,7 +657,7 @@ function TaskFormModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
+                className="px-4 py-2 text-sm font-medium text-black bg-white border border-gray-300 rounded-md hover:bg-gray-50"
               >
                 Cancel
               </button>
@@ -634,7 +706,7 @@ function BulkActionsBar({
 
   return (
     <div className="flex items-center space-x-2 bg-scex-cyan/10 border border-scex-cyan/20 rounded-md px-3 py-2">
-      <span className="text-sm text-gray-700 font-medium">
+      <span className="text-sm text-black font-medium">
         {selectedCount} selected
       </span>
       
@@ -657,7 +729,7 @@ function BulkActionsBar({
                   onBulkUpdate({ status: 'in_progress' })
                   setShowUpdateOptions(false)
                 }}
-                className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                className="w-full text-left px-3 py-2 text-sm text-black hover:bg-gray-50"
               >
                 Mark as In Progress
               </button>
@@ -666,7 +738,7 @@ function BulkActionsBar({
                   onBulkUpdate({ status: 'completed' })
                   setShowUpdateOptions(false)
                 }}
-                className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                className="w-full text-left px-3 py-2 text-sm text-black hover:bg-gray-50"
               >
                 Mark as Completed
               </button>
@@ -675,7 +747,7 @@ function BulkActionsBar({
                   onBulkUpdate({ priority: 'high' })
                   setShowUpdateOptions(false)
                 }}
-                className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                className="w-full text-left px-3 py-2 text-sm text-black hover:bg-gray-50"
               >
                 Set High Priority
               </button>
@@ -684,7 +756,7 @@ function BulkActionsBar({
                   onBulkUpdate({ priority: 'low' })
                   setShowUpdateOptions(false)
                 }}
-                className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                className="w-full text-left px-3 py-2 text-sm text-black hover:bg-gray-50"
               >
                 Set Low Priority
               </button>
@@ -706,7 +778,7 @@ function BulkActionsBar({
       <button
         onClick={onClearSelection}
         disabled={isLoading}
-        className="text-sm text-gray-500 hover:text-gray-700 disabled:opacity-50"
+        className="text-sm text-black hover:text-black disabled:opacity-50"
       >
         Clear
       </button>
