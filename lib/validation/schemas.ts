@@ -204,6 +204,7 @@ export const ProjectStatusSchema = z.enum([
   'completed',
   'on_hold',
   'cancelled',
+  'archived',
 ]);
 
 /**
@@ -621,6 +622,7 @@ export const CreateProjectSchema = ProjectSchema.omit({
   isDeleted: true,
 }).extend({
   settings: ProjectSettingsSchema.partial(),
+  organizationId: CuidSchema.optional(), // Make organization optional for better UX
 });
 
 /**
@@ -639,6 +641,7 @@ export const UpdateProjectSchema = z.object({
   (data) => Object.keys(data).length > 1,
   { message: 'At least one field must be updated' }
 );
+
 
 /**
  * Comment creation schema
@@ -721,6 +724,121 @@ export const PaginationParamsSchema = z.object({
   sortBy: z.string().default('createdAt'),
   sortOrder: z.enum(['asc', 'desc']).default('desc'),
 });
+
+// ============================================================================
+// Enhanced Organization Filtering Schemas
+// ============================================================================
+
+/**
+ * Project list input with organization filtering
+ */
+export const ProjectListInputSchema = PaginationParamsSchema.extend({
+  search: z.string().min(1).max(200).optional(),
+  status: z.array(ProjectStatusSchema).max(10).optional(),
+  organizationId: CuidSchema.optional(),
+  organizationSlug: z.string().min(3).max(50).regex(/^[a-z0-9-]+$/).optional(),
+  includeArchived: z.boolean().default(false),
+  sortBy: z.enum(['name', 'createdAt', 'updatedAt', 'status']).default('createdAt'),
+  sortOrder: z.enum(['asc', 'desc']).default('desc'),
+}).refine(
+  (data) => !(data.organizationId && data.organizationSlug),
+  { message: 'Cannot specify both organizationId and organizationSlug' }
+);
+
+/**
+ * Enhanced project creation with organization support
+ */
+export const EnhancedCreateProjectSchema = z.object({
+  name: z.string().min(1).max(200).trim(),
+  description: z.string().max(2000).nullable().optional(),
+  status: ProjectStatusSchema.optional(),
+  startDate: z.date().nullable().optional(),
+  endDate: z.date().nullable().optional(),
+  organizationId: CuidSchema.optional(),
+  organizationSlug: z.string().min(3).max(50).regex(/^[a-z0-9-]+$/).optional(),
+  settings: ProjectSettingsSchema.partial().optional(),
+  createdBy: CuidSchema,
+}).refine(
+  (data) => !(data.organizationId && data.organizationSlug),
+  { message: 'Cannot specify both organizationId and organizationSlug' }
+);
+
+/**
+ * Enhanced project update with organization transfer support
+ */
+export const EnhancedUpdateProjectSchema = z.object({
+  name: z.string().min(1).max(200).trim().optional(),
+  description: z.string().max(2000).nullable().optional(),
+  status: ProjectStatusSchema.optional(),
+  startDate: z.date().nullable().optional(),
+  endDate: z.date().nullable().optional(),
+  organizationId: CuidSchema.nullable().optional(),
+  organizationSlug: z.string().min(3).max(50).regex(/^[a-z0-9-]+$/).optional(),
+  settings: ProjectSettingsSchema.partial().optional(),
+  updatedBy: CuidSchema,
+}).refine(
+  (data) => Object.keys(data).length > 1,
+  { message: 'At least one field must be updated' }
+).refine(
+  (data) => !(data.organizationId && data.organizationSlug),
+  { message: 'Cannot specify both organizationId and organizationSlug' }
+);
+
+/**
+ * Organization project query schema
+ */
+export const OrganizationProjectQuerySchema = z.object({
+  organizationId: CuidSchema.optional(),
+  organizationSlug: z.string().min(3).max(50).regex(/^[a-z0-9-]+$/).optional(),
+  includeArchived: z.boolean().default(false),
+  limit: z.number().min(1).max(100).default(10),
+}).refine(
+  (data) => data.organizationId || data.organizationSlug,
+  { message: 'Either organizationId or organizationSlug must be provided' }
+).refine(
+  (data) => !(data.organizationId && data.organizationSlug),
+  { message: 'Cannot specify both organizationId and organizationSlug' }
+);
+
+/**
+ * Organization statistics query schema
+ */
+export const OrganizationStatsQuerySchema = z.object({
+  organizationId: CuidSchema,
+  includeInactive: z.boolean().default(false),
+  dateRange: z.object({
+    start: z.date(),
+    end: z.date(),
+  }).optional(),
+}).refine(
+  (data) => !data.dateRange || data.dateRange.start <= data.dateRange.end,
+  { message: 'Start date must be before or equal to end date' }
+);
+
+/**
+ * Project transfer schema for moving between organizations
+ */
+export const ProjectTransferSchema = z.object({
+  projectId: CuidSchema,
+  targetOrganizationId: CuidSchema,
+  transferStakeholders: z.boolean().default(true),
+  transferRoles: z.boolean().default(true),
+  transferDepartments: z.boolean().default(true),
+  reason: z.string().min(10).max(500).optional(),
+});
+
+/**
+ * Bulk project operations schema
+ */
+export const BulkProjectOperationSchema = z.object({
+  projectIds: z.array(CuidSchema).min(1).max(50),
+  operation: z.enum(['archive', 'activate', 'delete', 'transfer']),
+  targetOrganizationId: CuidSchema.optional(),
+  force: z.boolean().default(false),
+}).refine(
+  (data) => data.operation !== 'transfer' || data.targetOrganizationId,
+  { message: 'targetOrganizationId is required for transfer operation' }
+);
 
 /**
  * Search parameters schema
@@ -1203,6 +1321,7 @@ export const ENTITY_SCHEMAS = {
  */
 export const CREATE_SCHEMAS = {
   project: CreateProjectSchema,
+  enhancedProject: EnhancedCreateProjectSchema,
   matrix: CreateMatrixSchema,
   task: CreateTaskSchema,
   stakeholder: CreateStakeholderSchema,
@@ -1216,10 +1335,22 @@ export const CREATE_SCHEMAS = {
  */
 export const UPDATE_SCHEMAS = {
   project: UpdateProjectSchema,
+  enhancedProject: EnhancedUpdateProjectSchema,
   matrix: UpdateMatrixSchema,
   task: UpdateTaskSchema,
   stakeholder: UpdateStakeholderSchema,
   assignment: UpdateRACIAssignmentSchema,
   comment: UpdateCommentSchema,
   organization: UpdateOrganizationSchema,
+} as const;
+
+/**
+ * Map of query input schemas for organization filtering
+ */
+export const QUERY_SCHEMAS = {
+  projectList: ProjectListInputSchema,
+  organizationProjects: OrganizationProjectQuerySchema,
+  organizationStats: OrganizationStatsQuerySchema,
+  projectTransfer: ProjectTransferSchema,
+  bulkProjectOperation: BulkProjectOperationSchema,
 } as const;

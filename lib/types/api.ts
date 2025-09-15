@@ -100,42 +100,125 @@ export const API_ERROR_CODES = {
 export type APIErrorCode = typeof API_ERROR_CODES[keyof typeof API_ERROR_CODES];
 
 // ============================================================================
+// Organization-Enhanced Types
+// ============================================================================
+
+/**
+ * Organization summary for API responses
+ */
+export interface OrganizationSummary {
+  readonly id: string;
+  readonly name: string;
+  readonly slug: string;
+  readonly domain: string | null;
+  readonly description?: string | null;
+}
+
+/**
+ * Project with organization data
+ */
+export interface ProjectWithOrganization {
+  readonly id: string;
+  readonly name: string;
+  readonly description: string | null;
+  readonly status: string;
+  readonly settings: any;
+  readonly organizationId: string;
+  readonly createdById: string;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+  readonly organization: OrganizationSummary;
+  readonly createdBy: {
+    readonly id: string;
+    readonly name: string | null;
+    readonly email: string;
+  };
+  readonly _count?: {
+    readonly stakeholders: number;
+    readonly tasks: number;
+  };
+}
+
+/**
+ * Project summary for list views
+ */
+export interface ProjectSummary {
+  readonly id: string;
+  readonly name: string;
+  readonly description: string | null;
+  readonly status: string;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+  readonly _count?: {
+    readonly stakeholders: number;
+    readonly tasks: number;
+  };
+}
+
+/**
+ * Organization filter options
+ */
+export interface OrganizationFilter {
+  readonly organizationId?: string;
+  readonly organizationSlug?: string;
+  readonly appliedOrganizationId?: string | null;
+}
+
+// ============================================================================
 // Project API Types
 // ============================================================================
 
 /**
- * Project router input/output types
+ * Project router input/output types with enhanced organization filtering
  */
 export namespace ProjectAPI {
   export interface ListInput extends PaginationParams {
     readonly search?: string;
     readonly status?: string[];
     readonly organizationId?: string;
+    readonly organizationSlug?: string;
+    readonly includeArchived?: boolean;
+    readonly sortBy?: 'name' | 'createdAt' | 'updatedAt' | 'status';
+    readonly sortOrder?: 'asc' | 'desc';
   }
 
-  export interface ListOutput extends PaginatedResponse<Project> {}
+  export interface ListOutput extends PaginatedResponse<ProjectWithOrganization> {
+    readonly organizationFilter: OrganizationFilter;
+  }
 
   export interface GetInput {
     readonly id: string;
+    readonly includeOrganizationStats?: boolean;
   }
 
   export interface GetOutput {
-    readonly project: Project;
-    readonly matrices: Matrix[];
-    readonly stakeholderCount: number;
-    readonly taskCount: number;
+    readonly project: ProjectWithOrganization & {
+      readonly stakeholders: readonly Stakeholder[];
+      readonly tasks: readonly Task[];
+      readonly organization: OrganizationSummary & {
+        readonly _count?: {
+          readonly projects: number;
+          readonly users: number;
+          readonly masterRoles: number;
+          readonly masterDepartments: number;
+        };
+      };
+    };
   }
 
   export interface CreateInput {
     readonly name: string;
     readonly description?: string;
+    readonly status?: string;
+    readonly settings?: any;
     readonly startDate?: Date;
     readonly endDate?: Date;
     readonly organizationId?: string;
+    readonly organizationSlug?: string;
   }
 
   export interface CreateOutput {
-    readonly project: Project;
+    readonly project: ProjectWithOrganization;
   }
 
   export interface UpdateInput {
@@ -145,10 +228,11 @@ export namespace ProjectAPI {
     readonly status?: string;
     readonly startDate?: Date;
     readonly endDate?: Date;
+    readonly organizationId?: string;
   }
 
   export interface UpdateOutput {
-    readonly project: Project;
+    readonly project: ProjectWithOrganization;
   }
 
   export interface DeleteInput {
@@ -158,6 +242,34 @@ export namespace ProjectAPI {
 
   export interface DeleteOutput {
     readonly success: boolean;
+  }
+
+  export interface GetByOrganizationInput {
+    readonly organizationId?: string;
+    readonly organizationSlug?: string;
+    readonly includeArchived?: boolean;
+    readonly limit?: number;
+  }
+
+  export interface GetByOrganizationOutput {
+    readonly projects: readonly ProjectSummary[];
+    readonly organization: OrganizationSummary | null;
+    readonly total: number;
+  }
+
+  export interface GetOrganizationStatsInput {
+    readonly organizationId: string;
+  }
+
+  export interface GetOrganizationStatsOutput {
+    readonly projects: {
+      readonly total: number;
+      readonly active: number;
+      readonly completed: number;
+      readonly archived: number;
+    };
+    readonly totalStakeholders: number;
+    readonly totalTasks: number;
   }
 }
 

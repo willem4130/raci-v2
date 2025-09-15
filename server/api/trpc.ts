@@ -96,12 +96,16 @@ import { masterDepartmentRouter } from './routers/master-department';
 import { projectRoleRouter } from './routers/project-role';
 import { projectDepartmentRouter } from './routers/project-department';
 import { organizationRouter } from './routers/organization';
+import { projectRouter } from './routers/project';
 
 // ============================================================================
-// Project Router
+// Legacy Project Router Implementation
 // ============================================================================
+// NOTE: This inline implementation has been moved to ./routers/project.ts
+// The new router provides enhanced organization filtering and better structure.
+// This code is kept temporarily for reference and will be removed.
 
-const projectRouter = createTRPCRouter({
+const legacyProjectRouterForReference = createTRPCRouter({
   list: protectedProcedure
     .input(
       PaginationParamsSchema.extend({

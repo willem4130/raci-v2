@@ -39,7 +39,7 @@ export const createTRPCContext = async (opts: FetchCreateContextFnOptions) => {
       id: 'cmfi6756o0001rzzn4hf9z12b',
       email: 'admin@example.com',
       name: 'System Admin',
-      organizationId: 'cmfi662xa0000jja17akzle97', // Using actual organization ID
+      organizationId: 'cmfkv09p10000v87d2xtqrfuq', // Updated to SCEX organization ID
     };
   };
 

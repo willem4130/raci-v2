@@ -69,6 +69,10 @@ function OrganizationManagerCore({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [optimisticUpdates, setOptimisticUpdates] = useState<Organization[]>([])
 
+  // Smart delete modal state
+  const [deleteMethod, setDeleteMethod] = useState<'archive' | 'force'>('archive')
+  const [confirmationText, setConfirmationText] = useState('')
+
   const utils = trpc.useContext()
 
   // Fetch organizations
@@ -359,6 +363,47 @@ function OrganizationManagerCore({
     }
   }, [selectedOrganization, deleteMutation])
 
+  // Handle smart deletion with archive/force options
+  const handleSmartDelete = useCallback(async () => {
+    if (!selectedOrganization) return
+
+    setIsSubmitting(true)
+    setFormErrors({})
+
+    try {
+      if (deleteMethod === 'archive' && selectedOrganization._count?.projects > 0) {
+        // First, archive all projects in this organization
+        const projectsToArchive = await utils.project.list.fetch({
+          organizationId: selectedOrganization.id,
+          limit: 100, // Get all projects for this org
+          includeArchived: false
+        })
+
+        if (projectsToArchive?.projects) {
+          // Archive each project by updating its status
+          await Promise.all(
+            projectsToArchive.projects.map(project =>
+              utils.project.update.fetch({
+                id: project.id,
+                status: 'archived' as any // Cast to avoid TypeScript issue
+              })
+            )
+          )
+        }
+      }
+
+      // Then delete the organization
+      await deleteMutation.mutateAsync({
+        id: selectedOrganization.id,
+        force: deleteMethod === 'force',
+      })
+
+    } catch (error) {
+      console.error('Smart delete error:', error)
+      // Error handling is done in mutation callback
+    }
+  }, [selectedOrganization, deleteMethod, deleteMutation, utils])
+
   // Open edit modal
   const handleEdit = useCallback((organization: Organization) => {
     setSelectedOrganization(organization)
@@ -376,6 +421,8 @@ function OrganizationManagerCore({
   const handleDeleteClick = useCallback((organization: Organization) => {
     setSelectedOrganization(organization)
     setFormErrors({})
+    setDeleteMethod('archive') // Default to safe option
+    setConfirmationText('')
     setShowDeleteModal(true)
   }, [])
 
@@ -388,6 +435,9 @@ function OrganizationManagerCore({
     setFormData(INITIAL_FORM_DATA)
     setFormErrors({})
     setIsSubmitting(false)
+    // Reset delete modal state
+    setDeleteMethod('archive')
+    setConfirmationText('')
   }, [])
 
   // Get combined organizations list (real + optimistic)
@@ -735,13 +785,13 @@ function OrganizationManagerCore({
         </div>
       )}
 
-      {/* Delete Modal */}
+      {/* Enhanced Smart Delete Modal */}
       {showDeleteModal && selectedOrganization && (
         <div className="fixed inset-0 z-50 overflow-y-auto">
           <div className="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
             <div className="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" onClick={closeModals}></div>
 
-            <div className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+            <div className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full">
               <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
                 <div className="sm:flex sm:items-start">
                   <div className="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-red-100 sm:mx-0 sm:h-10 sm:w-10">
@@ -749,24 +799,108 @@ function OrganizationManagerCore({
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
                     </svg>
                   </div>
-                  <div className="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
+                  <div className="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left flex-1">
                     <h3 className="text-lg leading-6 font-medium text-gray-900">
-                      Delete Organization
+                      Delete Organization: {selectedOrganization.name}
                     </h3>
-                    <div className="mt-2">
-                      <p className="text-sm text-gray-500">
-                        Are you sure you want to delete <strong>{selectedOrganization.name}</strong>?
-                        This action cannot be undone.
-                      </p>
-                      {selectedOrganization._count && (selectedOrganization._count.projects > 0 || selectedOrganization._count.users > 0) && (
-                        <div className="mt-3 p-3 bg-yellow-50 border border-yellow-200 rounded-md">
-                          <p className="text-sm text-yellow-700">
-                            This organization has {selectedOrganization._count.projects} project(s) and {selectedOrganization._count.users} user(s).
-                            They will need to be transferred or reassigned before deletion.
+
+                    {/* No projects - simple delete */}
+                    {(!selectedOrganization._count?.projects || selectedOrganization._count.projects === 0) ? (
+                      <div className="mt-4">
+                        <div className="p-4 bg-green-50 border border-green-200 rounded-md">
+                          <div className="flex">
+                            <svg className="w-5 h-5 text-green-400 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                            </svg>
+                            <div className="ml-3">
+                              <p className="text-sm text-green-700">
+                                <strong>Safe to delete!</strong> This organization has no projects.
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                        <p className="text-sm text-gray-600 mt-3">
+                          This will permanently delete the organization. This action cannot be undone.
+                        </p>
+                      </div>
+                    ) : (
+                      /* Has projects - show smart options */
+                      <div className="mt-4">
+                        <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-md mb-4">
+                          <p className="text-sm text-yellow-800">
+                            <strong>Warning:</strong> This organization has <strong>{selectedOrganization._count.projects} project(s)</strong>
+                            {selectedOrganization._count.users > 0 && ` and ${selectedOrganization._count.users} user(s)`}.
                           </p>
                         </div>
-                      )}
-                    </div>
+
+                        <p className="text-sm text-gray-600 mb-4">Choose how to handle the projects:</p>
+
+                        <div className="space-y-3">
+                          {/* Option 1: Archive Projects & Delete Organization */}
+                          <div className="border border-blue-200 rounded-lg p-4 hover:bg-blue-50 cursor-pointer"
+                               onClick={() => setDeleteMethod('archive')}>
+                            <div className="flex items-start">
+                              <input
+                                type="radio"
+                                name="deleteMethod"
+                                value="archive"
+                                checked={deleteMethod === 'archive'}
+                                onChange={() => setDeleteMethod('archive')}
+                                className="mt-1 mr-3"
+                              />
+                              <div className="flex-1">
+                                <label className="text-sm font-medium text-gray-900 cursor-pointer">
+                                  Archive Projects & Delete Organization <span className="text-blue-600">(Recommended)</span>
+                                </label>
+                                <p className="text-xs text-gray-600 mt-1">
+                                  Projects will be safely archived (data preserved) then the organization will be deleted.
+                                  You can restore projects later if needed.
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Option 2: Force Delete Everything */}
+                          <div className="border border-red-200 rounded-lg p-4 hover:bg-red-50 cursor-pointer"
+                               onClick={() => setDeleteMethod('force')}>
+                            <div className="flex items-start">
+                              <input
+                                type="radio"
+                                name="deleteMethod"
+                                value="force"
+                                checked={deleteMethod === 'force'}
+                                onChange={() => setDeleteMethod('force')}
+                                className="mt-1 mr-3"
+                              />
+                              <div className="flex-1">
+                                <label className="text-sm font-medium text-gray-900 cursor-pointer">
+                                  Delete Everything (Projects + Organization) <span className="text-red-600">⚠️ Dangerous</span>
+                                </label>
+                                <p className="text-xs text-gray-600 mt-1">
+                                  Permanently delete all projects and the organization. This cannot be undone!
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Force delete confirmation */}
+                        {deleteMethod === 'force' && (
+                          <div className="mt-4 p-4 bg-red-50 border border-red-300 rounded-md">
+                            <p className="text-sm text-red-800 mb-2">
+                              <strong>Confirm force deletion:</strong> Type the organization name to continue
+                            </p>
+                            <input
+                              type="text"
+                              value={confirmationText}
+                              onChange={(e) => setConfirmationText(e.target.value)}
+                              placeholder={`Type "${selectedOrganization.name}" to confirm`}
+                              className="w-full px-3 py-2 text-sm border border-red-300 rounded text-black focus:ring-red-500 focus:border-red-500"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                     {formErrors.general && (
                       <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-md">
@@ -779,9 +913,11 @@ function OrganizationManagerCore({
               <div className="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
                 <button
                   type="button"
-                  onClick={handleDelete}
-                  disabled={isSubmitting}
-                  className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-red-600 text-base font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 sm:ml-3 sm:w-auto sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                  onClick={handleSmartDelete}
+                  disabled={isSubmitting || (deleteMethod === 'force' && confirmationText !== selectedOrganization.name)}
+                  className={`w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 text-base font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 sm:ml-3 sm:w-auto sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed ${
+                    deleteMethod === 'force' ? 'bg-red-600 hover:bg-red-700 focus:ring-red-500' : 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-500'
+                  }`}
                 >
                   {isSubmitting && (
                     <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
@@ -789,7 +925,13 @@ function OrganizationManagerCore({
                       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                     </svg>
                   )}
-                  {isSubmitting ? 'Deleting...' : 'Delete'}
+                  {isSubmitting ? (
+                    deleteMethod === 'archive' ? 'Archiving Projects...' : 'Deleting Everything...'
+                  ) : (
+                    deleteMethod === 'archive' ? 'Archive & Delete' :
+                    deleteMethod === 'force' ? 'Delete Everything' :
+                    'Delete Organization'
+                  )}
                 </button>
                 <button
                   type="button"

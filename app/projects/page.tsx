@@ -1,22 +1,54 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { trpc } from '@/lib/trpc/client'
 import ProjectCreator from '@/components/projects/project-creator'
 
 export default function ProjectsPage() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+
   const [showCreator, setShowCreator] = useState(false)
   const [deleteConfirm, setDeleteConfirm] = useState<{show: boolean, project: any | null}>({
     show: false,
     project: null
   })
-  
-  // Fetch real projects data (exclude archived projects)
+
+  // Filter state
+  const [filters, setFilters] = useState({
+    organizationId: searchParams.get('organizationId') || '',
+    search: searchParams.get('search') || '',
+    status: searchParams.get('status') || '',
+  })
+
+  // Organization dropdown state
+  const [isOrgDropdownOpen, setIsOrgDropdownOpen] = useState(false)
+
+  // Update URL when filters change
+  useEffect(() => {
+    const params = new URLSearchParams()
+    if (filters.organizationId) params.set('organizationId', filters.organizationId)
+    if (filters.search) params.set('search', filters.search)
+    if (filters.status) params.set('status', filters.status)
+
+    const newUrl = params.toString() ? `?${params.toString()}` : '/projects'
+    router.replace(newUrl, { scroll: false })
+  }, [filters, router])
+
+  // Fetch organizations with project counts for the dropdown
+  const { data: organizationsData, isLoading: isLoadingOrgs } = trpc.organization.list.useQuery({
+    limit: 100,
+  })
+
+  // Fetch real projects data with filters
   const { data: projectsResponse, isLoading, refetch } = trpc.project.list.useQuery({
     page: 1,
-    limit: 20,
-    status: ['planning', 'active', 'completed', 'on_hold'], // Exclude 'archived' status
+    limit: 50,
+    status: filters.status ? [filters.status] : ['planning', 'active', 'completed', 'on_hold'], // Apply status filter or exclude archived
+    organizationId: filters.organizationId || undefined,
+    search: filters.search || undefined,
   })
 
   // Delete project mutation
@@ -32,6 +64,20 @@ export default function ProjectsPage() {
   })
 
   const projects = projectsResponse?.projects || []
+
+  // Calculate project counts per organization
+  const organizationCounts = projects.reduce((acc, project) => {
+    if (project.organization) {
+      acc[project.organization.id] = (acc[project.organization.id] || 0) + 1
+    }
+    return acc
+  }, {} as Record<string, number>)
+
+  // Get organizations with counts
+  const organizationsWithCounts = (organizationsData?.organizations || []).map(org => ({
+    ...org,
+    projectCount: organizationCounts[org.id] || 0
+  }))
 
   const handleDeleteClick = (project: any) => {
     setDeleteConfirm({ show: true, project })
@@ -60,19 +106,25 @@ export default function ProjectsPage() {
           </div>
           
           <div className="flex gap-4">
-            <Link 
+            <Link
               href="/"
               className="px-4 py-2 text-gray-600 hover:text-gray-900 border border-gray-300 rounded-lg hover:bg-white transition-colors"
             >
               ← Back Home
             </Link>
-            <Link 
+            <Link
+              href="/organizations"
+              className="px-4 py-2 text-gray-600 hover:text-gray-900 border border-gray-300 rounded-lg hover:bg-white transition-colors"
+            >
+              🏢 Organizations
+            </Link>
+            <Link
               href="/projects/archive"
               className="px-4 py-2 text-gray-600 hover:text-gray-900 border border-gray-300 rounded-lg hover:bg-white transition-colors"
             >
               📁 Archive
             </Link>
-            <button 
+            <button
               onClick={() => setShowCreator(true)}
               className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
             >
@@ -81,10 +133,177 @@ export default function ProjectsPage() {
           </div>
         </div>
 
+        {/* Filter Controls */}
+        <div className="mb-6 bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+          <div className="flex flex-wrap gap-4 items-center">
+            <div className="flex-1 min-w-[200px]">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Search Projects
+              </label>
+              <input
+                type="text"
+                value={filters.search}
+                onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
+                placeholder="Search by project name..."
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-black"
+              />
+            </div>
+
+            <div className="min-w-[200px]">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Organization
+              </label>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setIsOrgDropdownOpen(!isOrgDropdownOpen)}
+                  className="w-full px-3 py-2 text-left border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white hover:border-gray-400 text-black"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-black">
+                      {filters.organizationId
+                        ? organizationsWithCounts.find(org => org.id === filters.organizationId)?.name || 'Unknown Organization'
+                        : 'All organizations'
+                      }
+                    </span>
+                    <svg
+                      className={`w-5 h-5 text-gray-400 transform transition-transform ${
+                        isOrgDropdownOpen ? 'rotate-180' : ''
+                      }`}
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </div>
+                </button>
+
+                {isOrgDropdownOpen && (
+                  <div className="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                    {/* All organizations option */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFilters(prev => ({ ...prev, organizationId: '' }))
+                        setIsOrgDropdownOpen(false)
+                      }}
+                      className={`w-full px-3 py-2 text-left text-black hover:bg-gray-50 transition-colors ${
+                        !filters.organizationId ? 'bg-blue-50 text-blue-600 font-medium' : ''
+                      }`}
+                    >
+                      <div className="flex justify-between items-center">
+                        <span>All organizations</span>
+                        <span className="text-gray-500 text-sm">({projects.length})</span>
+                      </div>
+                    </button>
+
+                    {/* Individual organization options */}
+                    {organizationsWithCounts.map((org) => (
+                      <button
+                        key={org.id}
+                        type="button"
+                        onClick={() => {
+                          setFilters(prev => ({ ...prev, organizationId: org.id }))
+                          setIsOrgDropdownOpen(false)
+                        }}
+                        className={`w-full px-3 py-2 text-left text-black hover:bg-gray-50 transition-colors ${
+                          filters.organizationId === org.id ? 'bg-blue-50 text-blue-600 font-medium' : ''
+                        }`}
+                      >
+                        <div className="flex justify-between items-center">
+                          <span>{org.name}</span>
+                          <span className="text-gray-500 text-sm">({org.projectCount})</span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Click outside to close */}
+                {isOrgDropdownOpen && (
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setIsOrgDropdownOpen(false)}
+                  />
+                )}
+              </div>
+            </div>
+
+            <div className="min-w-[150px]">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Status
+              </label>
+              <select
+                value={filters.status}
+                onChange={(e) => setFilters(prev => ({ ...prev, status: e.target.value }))}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-black"
+              >
+                <option value="">All statuses</option>
+                <option value="planning">Planning</option>
+                <option value="active">Active</option>
+                <option value="completed">Completed</option>
+                <option value="on_hold">On Hold</option>
+              </select>
+            </div>
+
+            {(filters.organizationId || filters.search || filters.status) && (
+              <div className="flex items-end">
+                <button
+                  onClick={() => setFilters({ organizationId: '', search: '', status: '' })}
+                  className="px-4 py-2 text-gray-600 hover:text-gray-900 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+                >
+                  Clear Filters
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Filter summary */}
+          {(filters.organizationId || filters.search || filters.status) && (
+            <div className="mt-3 pt-3 border-t border-gray-200">
+              <div className="flex flex-wrap gap-2 text-sm text-gray-600">
+                <span>Filtering by:</span>
+                {filters.search && (
+                  <span className="px-2 py-1 bg-blue-100 text-blue-800 rounded">
+                    Search: "{filters.search}"
+                  </span>
+                )}
+                {filters.organizationId && (
+                  <span className="px-2 py-1 bg-green-100 text-green-800 rounded">
+                    Organization
+                  </span>
+                )}
+                {filters.status && (
+                  <span className="px-2 py-1 bg-purple-100 text-purple-800 rounded">
+                    Status: {filters.status.replace('_', ' ')}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Results count */}
+        {!isLoading && (
+          <div className="mb-4 text-sm text-gray-600">
+            {projects.length === 0 ? (
+              <span>No projects found</span>
+            ) : (
+              <span>
+                Showing {projects.length} project{projects.length !== 1 ? 's' : ''}
+                {(filters.organizationId || filters.search || filters.status) && ' (filtered)'}
+              </span>
+            )}
+          </div>
+        )}
+
         {isLoading ? (
           <div className="flex items-center justify-center py-16">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-            <span className="ml-2 text-gray-600">Loading projects...</span>
+            <span className="ml-2 text-gray-600">
+              {(filters.organizationId || filters.search || filters.status) ? 'Filtering projects...' : 'Loading projects...'}
+            </span>
           </div>
         ) : projects.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -92,7 +311,14 @@ export default function ProjectsPage() {
               <div key={project.id} className="bg-white rounded-lg shadow-lg border border-gray-200 overflow-hidden hover:shadow-xl transition-shadow">
                 <div className="p-6">
                   <div className="flex justify-between items-start mb-4">
-                    <h3 className="text-xl font-semibold text-gray-900">{project.name}</h3>
+                    <div className="flex-1">
+                      <h3 className="text-xl font-semibold text-gray-900">{project.name}</h3>
+                      {project.organization && (
+                        <p className="text-sm font-medium text-black mt-1">
+                          {project.organization.name}
+                        </p>
+                      )}
+                    </div>
                     <span className={`px-2 py-1 text-xs rounded-full ${
                       project.status === 'active' ? 'bg-green-100 text-green-800' :
                       project.status === 'planning' ? 'bg-blue-100 text-blue-800' :
@@ -132,15 +358,43 @@ export default function ProjectsPage() {
           </div>
         ) : (
           <div className="text-center py-16">
-            <div className="text-6xl text-gray-300 mb-4">📊</div>
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">No Projects Yet</h3>
-            <p className="text-gray-600 mb-6">Create your first RACI matrix project to get started</p>
-            <button 
-              onClick={() => setShowCreator(true)}
-              className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-            >
-              Create Your First Project
-            </button>
+            {(filters.organizationId || filters.search || filters.status) ? (
+              // Filtered but no results
+              <div>
+                <div className="text-6xl text-gray-300 mb-4">🔍</div>
+                <h3 className="text-xl font-semibold text-gray-900 mb-2">No Projects Match Your Filters</h3>
+                <p className="text-gray-600 mb-6">
+                  Try adjusting your search criteria or clear filters to see all projects
+                </p>
+                <div className="flex gap-4 justify-center">
+                  <button
+                    onClick={() => setFilters({ organizationId: '', search: '', status: '' })}
+                    className="px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+                  >
+                    Clear All Filters
+                  </button>
+                  <button
+                    onClick={() => setShowCreator(true)}
+                    className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                  >
+                    Create New Project
+                  </button>
+                </div>
+              </div>
+            ) : (
+              // No projects at all
+              <div>
+                <div className="text-6xl text-gray-300 mb-4">📊</div>
+                <h3 className="text-xl font-semibold text-gray-900 mb-2">No Projects Yet</h3>
+                <p className="text-gray-600 mb-6">Create your first RACI matrix project to get started</p>
+                <button
+                  onClick={() => setShowCreator(true)}
+                  className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                >
+                  Create Your First Project
+                </button>
+              </div>
+            )}
           </div>
         )}
 

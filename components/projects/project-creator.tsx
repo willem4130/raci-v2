@@ -23,6 +23,7 @@ interface FormErrors {
 
 function ProjectCreatorCore({ isOpen, onClose, onError }: ProjectCreatorProps) {
   const router = useRouter()
+  const utils = trpc.useUtils()
   const [step, setStep] = useState<'template' | 'details'>('template')
   const [selectedTemplate, setSelectedTemplate] = useState<RaciTemplate | null>(null)
   const [projectName, setProjectName] = useState('')
@@ -108,6 +109,8 @@ function ProjectCreatorCore({ isOpen, onClose, onError }: ProjectCreatorProps) {
       setIsCreating(false)
       resetForm()
       onClose()
+      // Invalidate the projects list cache to ensure new project appears
+      utils.project.list.invalidate()
       router.push(`/projects/${result.project.id}`)
       router.refresh()
     },
@@ -119,6 +122,8 @@ function ProjectCreatorCore({ isOpen, onClose, onError }: ProjectCreatorProps) {
       setIsCreating(false)
       resetForm()
       onClose()
+      // Invalidate the projects list cache to ensure new project appears
+      utils.project.list.invalidate()
       router.push(`/projects/${result.project.id}`)
       router.refresh()
     },

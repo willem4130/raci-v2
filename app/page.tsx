@@ -14,9 +14,9 @@ export default function Home() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-12">
-          <Link 
-            href="/projects" 
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mt-12">
+          <Link
+            href="/projects"
             className="bg-white rounded-lg shadow-lg hover:shadow-xl transition-shadow p-6 border border-gray-200 hover:border-blue-300 group"
           >
             <div className="text-blue-600 text-3xl mb-4">📊</div>
@@ -28,8 +28,21 @@ export default function Home() {
             </p>
           </Link>
 
-          <Link 
-            href="/dashboard" 
+          <Link
+            href="/organizations"
+            className="bg-white rounded-lg shadow-lg hover:shadow-xl transition-shadow p-6 border border-gray-200 hover:border-orange-300 group"
+          >
+            <div className="text-orange-600 text-3xl mb-4">🏢</div>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2 group-hover:text-orange-600">
+              Organizations
+            </h3>
+            <p className="text-gray-600 text-sm">
+              Manage organizations and cleanup unused ones
+            </p>
+          </Link>
+
+          <Link
+            href="/dashboard"
             className="bg-white rounded-lg shadow-lg hover:shadow-xl transition-shadow p-6 border border-gray-200 hover:border-green-300 group"
           >
             <div className="text-green-600 text-3xl mb-4">📈</div>
@@ -41,8 +54,8 @@ export default function Home() {
             </p>
           </Link>
 
-          <Link 
-            href="/api/trpc/health" 
+          <Link
+            href="/api/trpc/health"
             className="bg-white rounded-lg shadow-lg hover:shadow-xl transition-shadow p-6 border border-gray-200 hover:border-purple-300 group"
           >
             <div className="text-purple-600 text-3xl mb-4">⚡</div>
