@@ -34,11 +34,12 @@ export const createTRPCContext = async (opts: FetchCreateContextFnOptions) => {
   const getUserFromHeader = () => {
     const authHeader = req.headers.get('authorization');
     // TODO: Implement real authentication
+    // Using the actual user ID from the database for now
     return {
-      id: 'mock-user-id',
-      email: 'user@example.com',
-      name: 'Mock User',
-      organizationId: 'mock-organization-id',
+      id: 'cmfi6756o0001rzzn4hf9z12b',
+      email: 'admin@example.com',
+      name: 'System Admin',
+      organizationId: 'cmfi662xa0000jja17akzle97', // Using actual organization ID
     };
   };
 

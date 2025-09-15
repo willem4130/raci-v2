@@ -10,7 +10,7 @@
 import React, { useState, useCallback, useRef } from 'react';
 import { trpc } from '@/lib/trpc/client';
 import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import 'jspdf-autotable';
 
 // Extend jsPDF type to include autoTable
 declare module 'jspdf' {

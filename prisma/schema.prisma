@@ -1,6 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -10,71 +7,153 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// Organizations table - for multi-tenant support
 model Organization {
-  id          String   @id @default(cuid())
-  name        String
-  slug        String   @unique
-  description String?
-  domain      String? // For email domain-based auto-joining
-  settings    Json? // Organization-specific settings (JSON)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  // Relations
-  users    User[]
-  projects Project[]
+  id                String             @id @default(cuid())
+  name              String
+  slug              String             @unique
+  description       String?
+  domain            String?
+  settings          Json?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  masterDepartments MasterDepartment[]
+  masterRoles       MasterRole[]
+  projects          Project[]
+  users             User[]
 
   @@map("organizations")
 }
 
-// Users table - authentication and profile information  
-model User {
-  id             String  @id @default(cuid())
-  email          String  @unique
-  name           String?
-  avatar         String? // URL to profile picture
-  role           String  @default("member") // member, admin, owner
-  isActive       Boolean @default(true)
+model MasterRole {
+  id             String        @id @default(cuid())
+  name           String
+  description    String?
+  color          String?
+  isDefault      Boolean       @default(false)
+  isActive       Boolean       @default(true)
   organizationId String
+  createdById    String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  createdBy      User?         @relation("MasterRoleCreatedBy", fields: [createdById], references: [id])
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  projectRoles   ProjectRole[]
+  stakeholders   Stakeholder[]
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  @@unique([organizationId, name], name: "unique_master_role_per_org")
+  @@index([organizationId])
+  @@index([isActive])
+  @@map("master_roles")
+}
 
-  // Relations
-  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  projects     Project[]
+model MasterDepartment {
+  id                 String              @id @default(cuid())
+  name               String
+  description        String?
+  color              String?
+  isDefault          Boolean             @default(false)
+  isActive           Boolean             @default(true)
+  organizationId     String
+  createdById        String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  createdBy          User?               @relation("MasterDepartmentCreatedBy", fields: [createdById], references: [id])
+  organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  projectDepartments ProjectDepartment[]
+  stakeholders       Stakeholder[]
+
+  @@unique([organizationId, name], name: "unique_master_department_per_org")
+  @@index([organizationId])
+  @@index([isActive])
+  @@map("master_departments")
+}
+
+model ProjectRole {
+  id           String        @id @default(cuid())
+  name         String
+  description  String?
+  color        String?
+  projectId    String
+  masterRoleId String?
+  createdById  String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  createdBy    User?         @relation("ProjectRoleCreatedBy", fields: [createdById], references: [id])
+  masterRole   MasterRole?   @relation(fields: [masterRoleId], references: [id])
+  project      Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
   stakeholders Stakeholder[]
-  tasks        Task[]
-  comments     Comment[]
-  auditLogs    AuditLog[]
 
-  // Indexes for performance
+  @@unique([projectId, name], name: "unique_project_role_per_project")
+  @@index([projectId])
+  @@index([masterRoleId])
+  @@map("project_roles")
+}
+
+model ProjectDepartment {
+  id                 String            @id @default(cuid())
+  name               String
+  description        String?
+  color              String?
+  projectId          String
+  masterDepartmentId String?
+  createdById        String?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  createdBy          User?             @relation("ProjectDepartmentCreatedBy", fields: [createdById], references: [id])
+  masterDepartment   MasterDepartment? @relation(fields: [masterDepartmentId], references: [id])
+  project            Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  stakeholders       Stakeholder[]
+
+  @@unique([projectId, name], name: "unique_project_department_per_project")
+  @@index([projectId])
+  @@index([masterDepartmentId])
+  @@map("project_departments")
+}
+
+model User {
+  id                        String              @id @default(cuid())
+  email                     String              @unique
+  name                      String?
+  avatar                    String?
+  role                      String              @default("member")
+  isActive                  Boolean             @default(true)
+  organizationId            String
+  createdAt                 DateTime            @default(now())
+  updatedAt                 DateTime            @updatedAt
+  auditLogs                 AuditLog[]
+  comments                  Comment[]
+  masterDepartmentsCreated  MasterDepartment[]  @relation("MasterDepartmentCreatedBy")
+  masterRolesCreated        MasterRole[]        @relation("MasterRoleCreatedBy")
+  projectDepartmentsCreated ProjectDepartment[] @relation("ProjectDepartmentCreatedBy")
+  projectRolesCreated       ProjectRole[]       @relation("ProjectRoleCreatedBy")
+  projects                  Project[]
+  stakeholders              Stakeholder[]
+  tasks                     Task[]
+  organization              Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([organizationId])
   @@index([email])
   @@map("users")
 }
 
-// Projects table - container for RACI matrices
 model Project {
-  id             String  @id @default(cuid())
-  name           String
-  description    String?
-  status         String  @default("active") // active, archived, completed
-  settings       Json? // Project-specific settings
-  organizationId String
-  createdById    String
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  // Relations
-  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  createdBy    User          @relation(fields: [createdById], references: [id])
-  stakeholders Stakeholder[]
-  tasks        Task[]
-  templates    Template[]
-  auditLogs    AuditLog[]
+  id                 String              @id @default(cuid())
+  name               String
+  description        String?
+  status             String              @default("active")
+  settings           Json?
+  organizationId     String
+  createdById        String
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  auditLogs          AuditLog[]
+  projectDepartments ProjectDepartment[]
+  projectRoles       ProjectRole[]
+  createdBy          User                @relation(fields: [createdById], references: [id])
+  organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  stakeholders       Stakeholder[]
+  tasks              Task[]
+  templates          Template[]
 
   @@index([organizationId])
   @@index([createdById])
@@ -82,59 +161,61 @@ model Project {
   @@map("projects")
 }
 
-// Stakeholders table - people/roles who can have RACI assignments
 model Stakeholder {
-  id          String  @id @default(cuid())
-  name        String
-  email       String?
-  role        String? // Job title or role description
-  department  String?
-  team        String?
-  isActive    Boolean @default(true)
-  color       String? // For visual identification in matrix
-  projectId   String
-  createdById String?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  // Relations
-  project         Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  createdBy       User?            @relation(fields: [createdById], references: [id])
-  raciAssignments RaciAssignment[]
-  comments        Comment[]
+  id                  String             @id @default(cuid())
+  name                String
+  email               String?
+  role                String?
+  department          String?
+  team                String?
+  isActive            Boolean            @default(true)
+  color               String?
+  projectId           String
+  createdById         String?
+  masterRoleId        String?
+  masterDepartmentId  String?
+  projectRoleId       String?
+  projectDepartmentId String?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  comments            Comment[]
+  raciAssignments     RaciAssignment[]
+  createdBy           User?              @relation(fields: [createdById], references: [id])
+  masterDepartment    MasterDepartment?  @relation(fields: [masterDepartmentId], references: [id])
+  masterRole          MasterRole?        @relation(fields: [masterRoleId], references: [id])
+  projectDepartment   ProjectDepartment? @relation(fields: [projectDepartmentId], references: [id])
+  project             Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectRole         ProjectRole?       @relation(fields: [projectRoleId], references: [id])
 
   @@unique([projectId, email], name: "unique_stakeholder_per_project")
-  // Indexes for performance
   @@index([projectId])
   @@index([department])
   @@index([team])
+  @@index([masterRoleId])
+  @@index([masterDepartmentId])
+  @@index([projectRoleId])
+  @@index([projectDepartmentId])
   @@map("stakeholders")
 }
 
-// Tasks table - activities/deliverables that need RACI assignments
 model Task {
-  id          String    @id @default(cuid())
-  name        String
-  description String?
-  category    String? // For grouping tasks
-  priority    String    @default("medium") // low, medium, high, critical
-  status      String    @default("pending") // pending, in_progress, completed
-  dueDate     DateTime?
-  order       Int? // For custom ordering
-  projectId   String
-  createdById String?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  // Relations
-  project         Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  createdBy       User?            @relation(fields: [createdById], references: [id])
-  raciAssignments RaciAssignment[]
+  id              String           @id @default(cuid())
+  name            String
+  description     String?
+  category        String?
+  priority        String           @default("medium")
+  status          String           @default("pending")
+  dueDate         DateTime?
+  order           Int?
+  projectId       String
+  createdById     String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
   comments        Comment[]
+  raciAssignments RaciAssignment[]
+  createdBy       User?            @relation(fields: [createdById], references: [id])
+  project         Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
-  // Indexes for performance
   @@index([projectId])
   @@index([category])
   @@index([priority])
@@ -143,43 +224,34 @@ model Task {
   @@map("tasks")
 }
 
-// RACI Assignments table - core matrix data with proper constraints
 model RaciAssignment {
-  id            String @id @default(cuid())
-  role          String // R, A, C, I (Responsible, Accountable, Consulted, Informed)
+  id            String      @id @default(cuid())
+  role          String
   taskId        String
   stakeholderId String
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  stakeholder   Stakeholder @relation(fields: [stakeholderId], references: [id], onDelete: Cascade)
+  task          Task        @relation(fields: [taskId], references: [id], onDelete: Cascade)
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  // Relations
-  task        Task        @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  stakeholder Stakeholder @relation(fields: [stakeholderId], references: [id], onDelete: Cascade)
-
-  // Constraints - unique assignment per task+stakeholder combination
-  @@unique([taskId, stakeholderId], name: "unique_task_stakeholder")
+  @@unique([taskId, stakeholderId, role], name: "unique_task_stakeholder_role")
   @@index([taskId])
   @@index([stakeholderId])
   @@index([role])
   @@map("raci_assignments")
 }
 
-// Templates table - pre-built RACI matrix templates
 model Template {
-  id          String  @id @default(cuid())
+  id          String   @id @default(cuid())
   name        String
   description String?
-  category    String? // software_development, marketing, product_launch, etc.
-  isPublic    Boolean @default(false) // Public templates vs organization-specific
-  data        Json // Template structure with tasks and stakeholder roles
+  category    String?
+  isPublic    Boolean  @default(false)
+  data        Json
   projectId   String?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  // Relations
-  project Project? @relation(fields: [projectId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  project     Project? @relation(fields: [projectId], references: [id])
 
   @@index([category])
   @@index([isPublic])
@@ -187,21 +259,17 @@ model Template {
   @@map("templates")
 }
 
-// Comments table - contextual notes on assignments
 model Comment {
-  id            String  @id @default(cuid())
+  id            String       @id @default(cuid())
   content       String
   taskId        String?
   stakeholderId String?
   authorId      String
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  // Relations
-  task        Task?        @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  stakeholder Stakeholder? @relation(fields: [stakeholderId], references: [id], onDelete: Cascade)
-  author      User         @relation(fields: [authorId], references: [id])
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  author        User         @relation(fields: [authorId], references: [id])
+  stakeholder   Stakeholder? @relation(fields: [stakeholderId], references: [id], onDelete: Cascade)
+  task          Task?        @relation(fields: [taskId], references: [id], onDelete: Cascade)
 
   @@index([taskId])
   @@index([stakeholderId])
@@ -210,25 +278,20 @@ model Comment {
   @@map("comments")
 }
 
-// Audit Logs table - complete change history for compliance
 model AuditLog {
-  id         String  @id @default(cuid())
-  action     String // CREATE, UPDATE, DELETE, ASSIGN, UNASSIGN
-  entityType String // task, stakeholder, raci_assignment, project
+  id         String   @id @default(cuid())
+  action     String
+  entityType String
   entityId   String
-  oldValues  Json? // Previous state
-  newValues  Json? // New state
+  oldValues  Json?
+  newValues  Json?
   userId     String?
   projectId  String?
-  metadata   Json? // Additional context, changes, user agent, etc.
+  metadata   Json?
+  createdAt  DateTime @default(now())
+  project    Project? @relation(fields: [projectId], references: [id])
+  user       User?    @relation(fields: [userId], references: [id])
 
-  createdAt DateTime @default(now())
-
-  // Relations
-  user    User?    @relation(fields: [userId], references: [id])
-  project Project? @relation(fields: [projectId], references: [id])
-
-  // Indexes for audit queries
   @@index([entityType, entityId])
   @@index([action])
   @@index([userId])

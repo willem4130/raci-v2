@@ -91,7 +91,7 @@ export const StakeholderRoleSchema = z.enum([
 ]);
 
 /**
- * Department schema
+ * Department schema - predefined departments
  */
 export const DepartmentSchema = z.enum([
   'engineering',
@@ -105,6 +105,52 @@ export const DepartmentSchema = z.enum([
   'legal',
   'other',
 ]);
+
+/**
+ * Master role entity schema
+ */
+export const MasterRoleSchema = AuditableEntitySchema.extend({
+  name: z.string().min(1).max(100).trim(),
+  description: z.string().max(500).nullable().optional(),
+  color: z.string().regex(/^#[0-9A-F]{6}$/i, 'Must be valid hex color').nullable().optional(),
+  isDefault: z.boolean().default(false),
+  isActive: z.boolean().default(true),
+  organizationId: CuidSchema,
+});
+
+/**
+ * Master department entity schema
+ */
+export const MasterDepartmentSchema = AuditableEntitySchema.extend({
+  name: z.string().min(1).max(100).trim(),
+  description: z.string().max(500).nullable().optional(),
+  color: z.string().regex(/^#[0-9A-F]{6}$/i, 'Must be valid hex color').nullable().optional(),
+  isDefault: z.boolean().default(false),
+  isActive: z.boolean().default(true),
+  organizationId: CuidSchema,
+});
+
+/**
+ * Project role entity schema
+ */
+export const ProjectRoleSchema = AuditableEntitySchema.extend({
+  name: z.string().min(1).max(100).trim(),
+  description: z.string().max(500).nullable().optional(),
+  color: z.string().regex(/^#[0-9A-F]{6}$/i, 'Must be valid hex color').nullable().optional(),
+  projectId: CuidSchema,
+  masterRoleId: CuidSchema.nullable().optional(),
+});
+
+/**
+ * Project department entity schema
+ */
+export const ProjectDepartmentSchema = AuditableEntitySchema.extend({
+  name: z.string().min(1).max(100).trim(),
+  description: z.string().max(500).nullable().optional(),
+  color: z.string().regex(/^#[0-9A-F]{6}$/i, 'Must be valid hex color').nullable().optional(),
+  projectId: CuidSchema,
+  masterDepartmentId: CuidSchema.nullable().optional(),
+});
 
 /**
  * Task priority schema
@@ -225,10 +271,7 @@ export const TaskSchema = AuditableSoftDeletableEntitySchema.extend({
 export const RACIAssignmentSchema = AuditableEntitySchema.extend({
   stakeholderId: CuidSchema,
   taskId: CuidSchema,
-  matrixId: CuidSchema,
   role: RACIRoleSchema,
-  notes: z.string().max(500).nullable().optional(),
-  confidence: z.number().int().min(1).max(5).default(3),
 });
 
 /**
@@ -322,6 +365,123 @@ export const CommentSchema = AuditableSoftDeletableEntitySchema.extend({
 // ============================================================================
 // Input Schemas (Create/Update)
 // ============================================================================
+
+/**
+ * Master role creation schema
+ */
+export const CreateMasterRoleSchema = MasterRoleSchema.omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  createdBy: true,
+  updatedBy: true,
+});
+
+/**
+ * Master role update schema
+ */
+export const UpdateMasterRoleSchema = z.object({
+  name: z.string().min(1).max(100).trim().optional(),
+  description: z.string().max(500).nullable().optional(),
+  color: z.string().regex(/^#[0-9A-F]{6}$/i, 'Must be valid hex color').nullable().optional(),
+  isDefault: z.boolean().optional(),
+  isActive: z.boolean().optional(),
+  updatedBy: CuidSchema,
+}).refine(
+  (data) => Object.keys(data).length > 1,
+  { message: 'At least one field must be updated' }
+);
+
+/**
+ * Master department creation schema
+ */
+export const CreateMasterDepartmentSchema = MasterDepartmentSchema.omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  createdBy: true,
+  updatedBy: true,
+});
+
+/**
+ * Master department update schema
+ */
+export const UpdateMasterDepartmentSchema = z.object({
+  name: z.string().min(1).max(100).trim().optional(),
+  description: z.string().max(500).nullable().optional(),
+  color: z.string().regex(/^#[0-9A-F]{6}$/i, 'Must be valid hex color').nullable().optional(),
+  isDefault: z.boolean().optional(),
+  isActive: z.boolean().optional(),
+  updatedBy: CuidSchema,
+}).refine(
+  (data) => Object.keys(data).length > 1,
+  { message: 'At least one field must be updated' }
+);
+
+/**
+ * Project role creation schema
+ */
+export const CreateProjectRoleSchema = ProjectRoleSchema.omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  createdBy: true,
+  updatedBy: true,
+});
+
+/**
+ * Project role update schema
+ */
+export const UpdateProjectRoleSchema = z.object({
+  name: z.string().min(1).max(100).trim().optional(),
+  description: z.string().max(500).nullable().optional(),
+  color: z.string().regex(/^#[0-9A-F]{6}$/i, 'Must be valid hex color').nullable().optional(),
+  masterRoleId: CuidSchema.nullable().optional(),
+  updatedBy: CuidSchema,
+}).refine(
+  (data) => Object.keys(data).length > 1,
+  { message: 'At least one field must be updated' }
+);
+
+/**
+ * Project department creation schema
+ */
+export const CreateProjectDepartmentSchema = ProjectDepartmentSchema.omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  createdBy: true,
+  updatedBy: true,
+});
+
+/**
+ * Project department update schema
+ */
+export const UpdateProjectDepartmentSchema = z.object({
+  name: z.string().min(1).max(100).trim().optional(),
+  description: z.string().max(500).nullable().optional(),
+  color: z.string().regex(/^#[0-9A-F]{6}$/i, 'Must be valid hex color').nullable().optional(),
+  masterDepartmentId: CuidSchema.nullable().optional(),
+  updatedBy: CuidSchema,
+}).refine(
+  (data) => Object.keys(data).length > 1,
+  { message: 'At least one field must be updated' }
+);
+
+/**
+ * Save to master schemas - for promoting project items to master level
+ */
+export const SaveProjectRoleToMasterSchema = z.object({
+  projectRoleId: CuidSchema,
+  organizationId: CuidSchema,
+  overwriteExisting: z.boolean().default(false),
+});
+
+export const SaveProjectDepartmentToMasterSchema = z.object({
+  projectDepartmentId: CuidSchema,
+  organizationId: CuidSchema,
+  overwriteExisting: z.boolean().default(false),
+});
 
 /**
  * Stakeholder creation schema
@@ -813,6 +973,130 @@ export const DateRangeSchema = z.object({
 );
 
 // ============================================================================
+// Helper Functions
+// ============================================================================
+
+/**
+ * Trim and validate string
+ */
+export const trimmedString = (minLength = 1, maxLength = 255) =>
+  z.string().trim().min(minLength).max(maxLength);
+
+// ============================================================================
+// Organization Schemas
+// ============================================================================
+
+/**
+ * Organization slug validation
+ * - Must be URL-safe
+ * - Lowercase letters, numbers, and hyphens only
+ * - Cannot start or end with hyphen
+ */
+export const OrganizationSlugSchema = z.string()
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, {
+    message: 'Slug must contain only lowercase letters, numbers, and hyphens. Cannot start or end with hyphen.'
+  })
+  .min(3, 'Slug must be at least 3 characters')
+  .max(50, 'Slug cannot exceed 50 characters');
+
+/**
+ * Organization domain validation
+ * - Optional domain for organization
+ * - Must be valid domain format
+ */
+export const OrganizationDomainSchema = z.string()
+  .regex(/^[a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9]?\.([a-zA-Z]{2,}\.)*[a-zA-Z]{2,}$/, {
+    message: 'Must be a valid domain name'
+  })
+  .nullable()
+  .optional();
+
+/**
+ * Base organization schema
+ */
+export const OrganizationSchema = BaseEntitySchema.extend({
+  name: trimmedString(1, 100),
+  slug: OrganizationSlugSchema,
+  description: z.string().max(500).nullable(),
+  domain: OrganizationDomainSchema,
+  settings: z.record(z.any()).nullable(),
+});
+
+/**
+ * Create organization input schema
+ */
+export const CreateOrganizationSchema = z.object({
+  name: trimmedString(1, 100),
+  slug: OrganizationSlugSchema.optional(), // Auto-generated if not provided
+  description: z.string().max(500).nullable().optional(),
+  domain: OrganizationDomainSchema,
+  settings: z.record(z.any()).optional(),
+}).refine(
+  (data) => {
+    // Validate slug uniqueness would be handled at API level
+    return true;
+  },
+  {
+    message: 'Organization validation failed',
+  }
+);
+
+/**
+ * Update organization input schema
+ */
+export const UpdateOrganizationSchema = z.object({
+  id: CuidSchema,
+  name: trimmedString(1, 100).optional(),
+  slug: OrganizationSlugSchema.optional(),
+  description: z.string().max(500).nullable().optional(),
+  domain: OrganizationDomainSchema,
+  settings: z.record(z.any()).optional(),
+}).refine(
+  (data) => {
+    // At least one field must be provided for update
+    const { id, ...updateFields } = data;
+    return Object.values(updateFields).some(value => value !== undefined);
+  },
+  {
+    message: 'At least one field must be provided for update',
+  }
+);
+
+/**
+ * Organization search schema
+ */
+export const OrganizationSearchSchema = z.object({
+  query: z.string().min(1).max(100).optional(),
+  domain: z.string().max(100).optional(),
+  includeInactive: z.boolean().default(false),
+  sortBy: z.enum(['name', 'createdAt', 'updatedAt']).default('name'),
+  sortOrder: z.enum(['asc', 'desc']).default('asc'),
+}).extend({
+  ...PaginationParamsSchema.shape,
+});
+
+/**
+ * Organization deletion schema
+ */
+export const DeleteOrganizationSchema = z.object({
+  id: CuidSchema,
+  force: z.boolean().default(false),
+  transferProjectsTo: CuidSchema.optional(),
+}).refine(
+  (data) => {
+    // If not force delete, must specify where to transfer projects
+    if (!data.force && !data.transferProjectsTo) {
+      return false;
+    }
+    return true;
+  },
+  {
+    message: 'Must specify transferProjectsTo when not force deleting, or set force: true',
+    path: ['transferProjectsTo'],
+  }
+);
+
+// ============================================================================
 // Schema Transformations
 // ============================================================================
 
@@ -843,12 +1127,6 @@ export const stringToBoolean = z.preprocess((val) => {
   return val;
 }, z.boolean());
 
-/**
- * Trim and validate string
- */
-export const trimmedString = (minLength = 1, maxLength = 255) =>
-  z.string().trim().min(minLength).max(maxLength);
-
 // ============================================================================
 // Schema Unions
 // ============================================================================
@@ -863,6 +1141,7 @@ export const EntitySchema = z.union([
   StakeholderSchema,
   RACIAssignmentSchema,
   CommentSchema,
+  OrganizationSchema,
 ]);
 
 /**
@@ -875,6 +1154,7 @@ export const CreateInputSchema = z.union([
   CreateStakeholderSchema,
   CreateRACIAssignmentSchema,
   CreateCommentSchema,
+  CreateOrganizationSchema,
 ]);
 
 /**
@@ -887,6 +1167,7 @@ export const UpdateInputSchema = z.union([
   UpdateStakeholderSchema,
   UpdateRACIAssignmentSchema,
   UpdateCommentSchema,
+  UpdateOrganizationSchema,
 ]);
 
 /**
@@ -914,6 +1195,7 @@ export const ENTITY_SCHEMAS = {
   stakeholder: StakeholderSchema,
   assignment: RACIAssignmentSchema,
   comment: CommentSchema,
+  organization: OrganizationSchema,
 } as const;
 
 /**
@@ -926,6 +1208,7 @@ export const CREATE_SCHEMAS = {
   stakeholder: CreateStakeholderSchema,
   assignment: CreateRACIAssignmentSchema,
   comment: CreateCommentSchema,
+  organization: CreateOrganizationSchema,
 } as const;
 
 /**
@@ -938,4 +1221,5 @@ export const UPDATE_SCHEMAS = {
   stakeholder: UpdateStakeholderSchema,
   assignment: UpdateRACIAssignmentSchema,
   comment: UpdateCommentSchema,
+  organization: UpdateOrganizationSchema,
 } as const;

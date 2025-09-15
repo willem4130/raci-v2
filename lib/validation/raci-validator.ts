@@ -262,16 +262,21 @@ export class RaciValidator {
 
       if (currentAccountable.length > 0) {
         const accountableStakeholder = this.stakeholders.find(s => s.id === currentAccountable[0]?.stakeholderId)
-        errors.push({
-          type: 'error',
-          code: 'WOULD_CREATE_MULTIPLE_ACCOUNTABLE',
-          message: `Cannot assign Accountable to "${stakeholder.name}". Task "${task.name}" already has "${accountableStakeholder?.name || 'Unknown'}" as Accountable. Only one person can be Accountable per task.`,
-          taskId,
-          stakeholderId,
-          details: {
-            currentAccountable: accountableStakeholder?.name
-          }
-        })
+        
+        // Only show as warning if it's a different stakeholder
+        // Allow the same stakeholder to have multiple roles including Accountable
+        if (accountableStakeholder && accountableStakeholder.id !== stakeholderId) {
+          errors.push({
+            type: 'error',
+            code: 'WOULD_CREATE_MULTIPLE_ACCOUNTABLE',
+            message: `Cannot assign Accountable to "${stakeholder.name}". Task "${task.name}" already has "${accountableStakeholder?.name || 'Unknown'}" as Accountable. Only one person can be Accountable per task.`,
+            taskId,
+            stakeholderId,
+            details: {
+              currentAccountable: accountableStakeholder?.name
+            }
+          })
+        }
       }
     }
 

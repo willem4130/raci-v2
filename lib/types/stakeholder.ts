@@ -1,6 +1,117 @@
 import type { z } from 'zod'
 
 // ============================================================================
+// Role and Department Management Types
+// ============================================================================
+
+export interface MasterRole {
+  id: string
+  name: string
+  description?: string | null
+  color?: string | null
+  isDefault: boolean
+  isActive: boolean
+  organizationId: string
+  createdById?: string | null
+  createdAt: Date
+  updatedAt: Date
+}
+
+export interface MasterDepartment {
+  id: string
+  name: string
+  description?: string | null
+  color?: string | null
+  isDefault: boolean
+  isActive: boolean
+  organizationId: string
+  createdById?: string | null
+  createdAt: Date
+  updatedAt: Date
+}
+
+export interface ProjectRole {
+  id: string
+  name: string
+  description?: string | null
+  color?: string | null
+  projectId: string
+  masterRoleId?: string | null
+  createdById?: string | null
+  createdAt: Date
+  updatedAt: Date
+}
+
+export interface ProjectDepartment {
+  id: string
+  name: string
+  description?: string | null
+  color?: string | null
+  projectId: string
+  masterDepartmentId?: string | null
+  createdById?: string | null
+  createdAt: Date
+  updatedAt: Date
+}
+
+// With relations for API responses
+export interface MasterRoleWithRelations extends MasterRole {
+  organization?: {
+    id: string
+    name: string
+  }
+  createdBy?: {
+    id: string
+    name: string | null
+    email: string
+  } | null
+  projectRoles?: ProjectRole[]
+  stakeholders?: Stakeholder[]
+}
+
+export interface MasterDepartmentWithRelations extends MasterDepartment {
+  organization?: {
+    id: string
+    name: string
+  }
+  createdBy?: {
+    id: string
+    name: string | null
+    email: string
+  } | null
+  projectDepartments?: ProjectDepartment[]
+  stakeholders?: Stakeholder[]
+}
+
+export interface ProjectRoleWithRelations extends ProjectRole {
+  project?: {
+    id: string
+    name: string
+  }
+  masterRole?: MasterRole | null
+  createdBy?: {
+    id: string
+    name: string | null
+    email: string
+  } | null
+  stakeholders?: Stakeholder[]
+}
+
+export interface ProjectDepartmentWithRelations extends ProjectDepartment {
+  project?: {
+    id: string
+    name: string
+  }
+  masterDepartment?: MasterDepartment | null
+  createdBy?: {
+    id: string
+    name: string | null
+    email: string
+  } | null
+  stakeholders?: Stakeholder[]
+}
+
+// ============================================================================
 // Base Stakeholder Types
 // ============================================================================
 
@@ -8,13 +119,18 @@ export interface Stakeholder {
   id: string
   name: string
   email?: string | null
-  role?: string | null
-  department?: string | null
+  role?: string | null // Legacy role field (for migration)
+  department?: string | null // Legacy department field (for migration)
   team?: string | null
   isActive: boolean
   color?: string | null
   projectId: string
   createdById?: string | null
+  // New foreign key fields
+  masterRoleId?: string | null // Reference to organization-wide role
+  masterDepartmentId?: string | null // Reference to organization-wide department
+  projectRoleId?: string | null // Reference to project-specific role
+  projectDepartmentId?: string | null // Reference to project-specific department
   createdAt: Date
   updatedAt: Date
 }
@@ -29,6 +145,11 @@ export interface StakeholderWithRelations extends Stakeholder {
     name: string | null
     email: string
   } | null
+  // New role/department relations
+  masterRole?: MasterRole | null
+  masterDepartment?: MasterDepartment | null
+  projectRole?: ProjectRole | null
+  projectDepartment?: ProjectDepartment | null
   raciAssignments?: Array<{
     id: string
     role: string
@@ -109,6 +230,190 @@ export interface BulkDeleteStakeholdersResponse {
     stakeholderId: string
     error: string
   }>
+}
+
+// ============================================================================
+// Role and Department Management API Types
+// ============================================================================
+
+// Master Role API Types
+export interface CreateMasterRoleRequest {
+  name: string
+  description?: string
+  color?: string
+  organizationId: string
+}
+
+export interface UpdateMasterRoleRequest {
+  id: string
+  name?: string
+  description?: string
+  color?: string
+  isActive?: boolean
+}
+
+export interface MasterRoleListRequest {
+  organizationId: string
+  page?: number
+  limit?: number
+  search?: string
+  isActive?: boolean
+  isDefault?: boolean
+  sortBy?: 'name' | 'createdAt' | 'updatedAt'
+  sortOrder?: 'asc' | 'desc'
+}
+
+export interface MasterRoleListResponse {
+  items: MasterRoleWithRelations[]
+  pagination: {
+    page: number
+    limit: number
+    total: number
+    pages: number
+  }
+}
+
+// Master Department API Types
+export interface CreateMasterDepartmentRequest {
+  name: string
+  description?: string
+  color?: string
+  organizationId: string
+}
+
+export interface UpdateMasterDepartmentRequest {
+  id: string
+  name?: string
+  description?: string
+  color?: string
+  isActive?: boolean
+}
+
+export interface MasterDepartmentListRequest {
+  organizationId: string
+  page?: number
+  limit?: number
+  search?: string
+  isActive?: boolean
+  isDefault?: boolean
+  sortBy?: 'name' | 'createdAt' | 'updatedAt'
+  sortOrder?: 'asc' | 'desc'
+}
+
+export interface MasterDepartmentListResponse {
+  items: MasterDepartmentWithRelations[]
+  pagination: {
+    page: number
+    limit: number
+    total: number
+    pages: number
+  }
+}
+
+// Project Role API Types
+export interface CreateProjectRoleRequest {
+  name: string
+  description?: string
+  color?: string
+  projectId: string
+  masterRoleId?: string // Optional link to master role
+}
+
+export interface UpdateProjectRoleRequest {
+  id: string
+  name?: string
+  description?: string
+  color?: string
+  masterRoleId?: string
+}
+
+export interface ProjectRoleListRequest {
+  projectId: string
+  page?: number
+  limit?: number
+  search?: string
+  masterRoleId?: string
+  sortBy?: 'name' | 'createdAt' | 'updatedAt'
+  sortOrder?: 'asc' | 'desc'
+}
+
+export interface ProjectRoleListResponse {
+  items: ProjectRoleWithRelations[]
+  pagination: {
+    page: number
+    limit: number
+    total: number
+    pages: number
+  }
+}
+
+// Project Department API Types
+export interface CreateProjectDepartmentRequest {
+  name: string
+  description?: string
+  color?: string
+  projectId: string
+  masterDepartmentId?: string // Optional link to master department
+}
+
+export interface UpdateProjectDepartmentRequest {
+  id: string
+  name?: string
+  description?: string
+  color?: string
+  masterDepartmentId?: string
+}
+
+export interface ProjectDepartmentListRequest {
+  projectId: string
+  page?: number
+  limit?: number
+  search?: string
+  masterDepartmentId?: string
+  sortBy?: 'name' | 'createdAt' | 'updatedAt'
+  sortOrder?: 'asc' | 'desc'
+}
+
+export interface ProjectDepartmentListResponse {
+  items: ProjectDepartmentWithRelations[]
+  pagination: {
+    page: number
+    limit: number
+    total: number
+    pages: number
+  }
+}
+
+// Combined Role/Department Options for Dropdowns
+export interface RoleOption {
+  id: string
+  name: string
+  description?: string
+  color?: string
+  type: 'master' | 'project'
+  isMaster: boolean
+  masterRoleId?: string
+}
+
+export interface DepartmentOption {
+  id: string
+  name: string
+  description?: string
+  color?: string
+  type: 'master' | 'project'
+  isMaster: boolean
+  masterDepartmentId?: string
+}
+
+export interface RoleDepartmentOptionsRequest {
+  projectId: string
+  organizationId: string
+  includeInactive?: boolean
+}
+
+export interface RoleDepartmentOptionsResponse {
+  roles: RoleOption[]
+  departments: DepartmentOption[]
 }
 
 export interface ImportStakeholdersRequest {

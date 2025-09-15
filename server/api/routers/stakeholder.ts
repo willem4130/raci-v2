@@ -8,6 +8,7 @@
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
 import { createTRPCRouter, protectedProcedure } from '../trpc-base';
+import { CuidSchema } from '../../../lib/validation/schemas';
 import type { 
   Stakeholder,
   StakeholderListResponse,
@@ -23,9 +24,11 @@ import type {
 const StakeholderCreateSchema = z.object({
   name: z.string().min(1, 'Name is required').max(100, 'Name too long'),
   email: z.string().email('Invalid email format').optional().or(z.literal('')),
-  role: z.string().optional(),
-  department: z.string().optional(),
+  role: z.string().optional(), // Legacy string role
+  department: z.string().optional(), // Legacy string department
   team: z.string().optional(),
+  projectRoleId: CuidSchema.optional(), // New: Link to project role
+  projectDepartmentId: CuidSchema.optional(), // New: Link to project department
   color: z.string().regex(/^#[0-9A-F]{6}$/i, 'Invalid hex color').optional(),
   projectId: z.string().min(1, 'Project ID is required')
 });
@@ -34,9 +37,11 @@ const StakeholderUpdateSchema = z.object({
   id: z.string().min(1, 'Stakeholder ID is required'),
   name: z.string().min(1, 'Name is required').max(100, 'Name too long').optional(),
   email: z.string().email('Invalid email format').optional().or(z.literal('')),
-  role: z.string().optional(),
-  department: z.string().optional(),
+  role: z.string().optional(), // Legacy string role
+  department: z.string().optional(), // Legacy string department
   team: z.string().optional(),
+  projectRoleId: CuidSchema.optional(), // New: Link to project role
+  projectDepartmentId: CuidSchema.optional(), // New: Link to project department
   isActive: z.boolean().optional(),
   color: z.string().regex(/^#[0-9A-F]{6}$/i, 'Invalid hex color').optional()
 });
@@ -69,15 +74,38 @@ const ImportStakeholdersSchema = z.object({
   stakeholders: z.array(z.object({
     name: z.string().min(1, 'Name is required').max(100, 'Name too long'),
     email: z.string().email('Invalid email format').optional().or(z.literal('')),
-    role: z.string().optional(),
-    department: z.string().optional(),
+    role: z.string().optional(), // Legacy string role
+    department: z.string().optional(), // Legacy string department
     team: z.string().optional(),
+    projectRoleId: CuidSchema.optional(), // New: Link to project role
+    projectDepartmentId: CuidSchema.optional(), // New: Link to project department
     color: z.string().regex(/^#[0-9A-F]{6}$/i, 'Invalid hex color').optional()
   })).min(1, 'At least one stakeholder required'),
   options: z.object({
     updateExisting: z.boolean().default(false),
     skipDuplicates: z.boolean().default(true)
   }).optional()
+});
+
+// New validation schemas for role/department integration
+const AssignProjectRoleSchema = z.object({
+  stakeholderId: CuidSchema,
+  projectRoleId: CuidSchema.nullable(),
+});
+
+const AssignProjectDepartmentSchema = z.object({
+  stakeholderId: CuidSchema,
+  projectDepartmentId: CuidSchema.nullable(),
+});
+
+const BulkAssignRolesSchema = z.object({
+  stakeholderIds: z.array(CuidSchema).min(1),
+  projectRoleId: CuidSchema.nullable(),
+});
+
+const BulkAssignDepartmentsSchema = z.object({
+  stakeholderIds: z.array(CuidSchema).min(1),
+  projectDepartmentId: CuidSchema.nullable(),
 });
 
 // ============================================================================
@@ -357,16 +385,52 @@ export const stakeholderRouter = createTRPCRouter({
           }
         }
 
+        // Verify project role exists if provided
+        if (input.projectRoleId) {
+          const projectRole = await ctx.db.projectRole.findFirst({
+            where: {
+              id: input.projectRoleId,
+              projectId: input.projectId
+            }
+          });
+
+          if (!projectRole) {
+            throw new TRPCError({
+              code: 'NOT_FOUND',
+              message: 'Project role not found'
+            });
+          }
+        }
+
+        // Verify project department exists if provided
+        if (input.projectDepartmentId) {
+          const projectDepartment = await ctx.db.projectDepartment.findFirst({
+            where: {
+              id: input.projectDepartmentId,
+              projectId: input.projectId
+            }
+          });
+
+          if (!projectDepartment) {
+            throw new TRPCError({
+              code: 'NOT_FOUND',
+              message: 'Project department not found'
+            });
+          }
+        }
+
         // Create stakeholder
         const stakeholder = await ctx.db.stakeholder.create({
           data: {
             name: input.name,
             email: input.email?.toLowerCase() || null,
-            role: input.role || null,
-            department: input.department || null,
+            role: input.role || null, // Legacy field
+            department: input.department || null, // Legacy field
             team: input.team || null,
             color: input.color || null,
             projectId: input.projectId,
+            projectRoleId: input.projectRoleId || null,
+            projectDepartmentId: input.projectDepartmentId || null,
             createdById: ctx.user.id
           },
           include: {
@@ -375,6 +439,22 @@ export const stakeholderRouter = createTRPCRouter({
                 id: true,
                 name: true,
                 email: true
+              }
+            },
+            projectRole: {
+              select: {
+                id: true,
+                name: true,
+                description: true,
+                color: true
+              }
+            },
+            projectDepartment: {
+              select: {
+                id: true,
+                name: true,
+                description: true,
+                color: true
               }
             }
           }
@@ -433,13 +513,49 @@ export const stakeholderRouter = createTRPCRouter({
           }
         }
 
+        // Verify project role exists if provided
+        if (input.projectRoleId !== undefined && input.projectRoleId !== null) {
+          const projectRole = await ctx.db.projectRole.findFirst({
+            where: {
+              id: input.projectRoleId,
+              projectId: existingStakeholder.projectId
+            }
+          });
+
+          if (!projectRole) {
+            throw new TRPCError({
+              code: 'NOT_FOUND',
+              message: 'Project role not found'
+            });
+          }
+        }
+
+        // Verify project department exists if provided
+        if (input.projectDepartmentId !== undefined && input.projectDepartmentId !== null) {
+          const projectDepartment = await ctx.db.projectDepartment.findFirst({
+            where: {
+              id: input.projectDepartmentId,
+              projectId: existingStakeholder.projectId
+            }
+          });
+
+          if (!projectDepartment) {
+            throw new TRPCError({
+              code: 'NOT_FOUND',
+              message: 'Project department not found'
+            });
+          }
+        }
+
         // Update stakeholder
         const updateData: any = {};
         if (input.name !== undefined) updateData.name = input.name;
         if (input.email !== undefined) updateData.email = input.email?.toLowerCase() || null;
-        if (input.role !== undefined) updateData.role = input.role || null;
-        if (input.department !== undefined) updateData.department = input.department || null;
+        if (input.role !== undefined) updateData.role = input.role || null; // Legacy field
+        if (input.department !== undefined) updateData.department = input.department || null; // Legacy field
         if (input.team !== undefined) updateData.team = input.team || null;
+        if (input.projectRoleId !== undefined) updateData.projectRoleId = input.projectRoleId;
+        if (input.projectDepartmentId !== undefined) updateData.projectDepartmentId = input.projectDepartmentId;
         if (input.isActive !== undefined) updateData.isActive = input.isActive;
         if (input.color !== undefined) updateData.color = input.color || null;
 
@@ -452,6 +568,22 @@ export const stakeholderRouter = createTRPCRouter({
                 id: true,
                 name: true,
                 email: true
+              }
+            },
+            projectRole: {
+              select: {
+                id: true,
+                name: true,
+                description: true,
+                color: true
+              }
+            },
+            projectDepartment: {
+              select: {
+                id: true,
+                name: true,
+                description: true,
+                color: true
               }
             }
           }
@@ -836,6 +968,332 @@ export const stakeholderRouter = createTRPCRouter({
         throw new TRPCError({
           code: 'INTERNAL_SERVER_ERROR',
           message: 'Failed to check for duplicate email',
+          cause: error
+        });
+      }
+    }),
+
+  /**
+   * Assign project role to stakeholder
+   */
+  assignProjectRole: protectedProcedure
+    .input(AssignProjectRoleSchema)
+    .mutation(async ({ input, ctx }) => {
+      try {
+        const { stakeholderId, projectRoleId } = input;
+
+        // Verify stakeholder exists and user has access
+        const stakeholder = await ctx.db.stakeholder.findFirst({
+          where: {
+            id: stakeholderId,
+            project: {
+              organizationId: ctx.user.organizationId
+            }
+          }
+        });
+
+        if (!stakeholder) {
+          throw new TRPCError({
+            code: 'NOT_FOUND',
+            message: 'Stakeholder not found or access denied'
+          });
+        }
+
+        // Verify project role exists if provided
+        if (projectRoleId) {
+          const projectRole = await ctx.db.projectRole.findFirst({
+            where: {
+              id: projectRoleId,
+              projectId: stakeholder.projectId
+            }
+          });
+
+          if (!projectRole) {
+            throw new TRPCError({
+              code: 'NOT_FOUND',
+              message: 'Project role not found'
+            });
+          }
+        }
+
+        // Update stakeholder
+        const updatedStakeholder = await ctx.db.stakeholder.update({
+          where: { id: stakeholderId },
+          data: { projectRoleId },
+          include: {
+            projectRole: {
+              select: {
+                id: true,
+                name: true,
+                description: true,
+                color: true
+              }
+            }
+          }
+        });
+
+        return { success: true, stakeholder: updatedStakeholder };
+      } catch (error) {
+        if (error instanceof TRPCError) throw error;
+        
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Failed to assign project role',
+          cause: error
+        });
+      }
+    }),
+
+  /**
+   * Assign project department to stakeholder
+   */
+  assignProjectDepartment: protectedProcedure
+    .input(AssignProjectDepartmentSchema)
+    .mutation(async ({ input, ctx }) => {
+      try {
+        const { stakeholderId, projectDepartmentId } = input;
+
+        // Verify stakeholder exists and user has access
+        const stakeholder = await ctx.db.stakeholder.findFirst({
+          where: {
+            id: stakeholderId,
+            project: {
+              organizationId: ctx.user.organizationId
+            }
+          }
+        });
+
+        if (!stakeholder) {
+          throw new TRPCError({
+            code: 'NOT_FOUND',
+            message: 'Stakeholder not found or access denied'
+          });
+        }
+
+        // Verify project department exists if provided
+        if (projectDepartmentId) {
+          const projectDepartment = await ctx.db.projectDepartment.findFirst({
+            where: {
+              id: projectDepartmentId,
+              projectId: stakeholder.projectId
+            }
+          });
+
+          if (!projectDepartment) {
+            throw new TRPCError({
+              code: 'NOT_FOUND',
+              message: 'Project department not found'
+            });
+          }
+        }
+
+        // Update stakeholder
+        const updatedStakeholder = await ctx.db.stakeholder.update({
+          where: { id: stakeholderId },
+          data: { projectDepartmentId },
+          include: {
+            projectDepartment: {
+              select: {
+                id: true,
+                name: true,
+                description: true,
+                color: true
+              }
+            }
+          }
+        });
+
+        return { success: true, stakeholder: updatedStakeholder };
+      } catch (error) {
+        if (error instanceof TRPCError) throw error;
+        
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Failed to assign project department',
+          cause: error
+        });
+      }
+    }),
+
+  /**
+   * Bulk assign project role to multiple stakeholders
+   */
+  bulkAssignProjectRole: protectedProcedure
+    .input(BulkAssignRolesSchema)
+    .mutation(async ({ input, ctx }) => {
+      try {
+        const { stakeholderIds, projectRoleId } = input;
+        const results = [];
+        const errors = [];
+
+        // Verify project role exists if provided
+        let projectRole = null;
+        if (projectRoleId) {
+          projectRole = await ctx.db.projectRole.findFirst({
+            where: {
+              id: projectRoleId,
+              project: {
+                organizationId: ctx.user.organizationId
+              }
+            }
+          });
+
+          if (!projectRole) {
+            throw new TRPCError({
+              code: 'NOT_FOUND',
+              message: 'Project role not found or access denied'
+            });
+          }
+        }
+
+        // Process each stakeholder
+        for (const stakeholderId of stakeholderIds) {
+          try {
+            // Verify stakeholder exists and user has access
+            const stakeholder = await ctx.db.stakeholder.findFirst({
+              where: {
+                id: stakeholderId,
+                project: {
+                  organizationId: ctx.user.organizationId
+                }
+              }
+            });
+
+            if (!stakeholder) {
+              errors.push({
+                stakeholderId,
+                error: 'Stakeholder not found or access denied'
+              });
+              continue;
+            }
+
+            // Verify role belongs to same project if provided
+            if (projectRoleId && projectRole?.projectId !== stakeholder.projectId) {
+              errors.push({
+                stakeholderId,
+                error: 'Project role does not belong to stakeholder\'s project'
+              });
+              continue;
+            }
+
+            // Update stakeholder
+            const updatedStakeholder = await ctx.db.stakeholder.update({
+              where: { id: stakeholderId },
+              data: { projectRoleId }
+            });
+
+            results.push(updatedStakeholder);
+          } catch (error) {
+            errors.push({
+              stakeholderId,
+              error: error instanceof Error ? error.message : 'Unknown error'
+            });
+          }
+        }
+
+        return {
+          updated: results.length,
+          items: results,
+          errors: errors.length > 0 ? errors : undefined
+        };
+      } catch (error) {
+        if (error instanceof TRPCError) throw error;
+        
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Failed to bulk assign project role',
+          cause: error
+        });
+      }
+    }),
+
+  /**
+   * Bulk assign project department to multiple stakeholders
+   */
+  bulkAssignProjectDepartment: protectedProcedure
+    .input(BulkAssignDepartmentsSchema)
+    .mutation(async ({ input, ctx }) => {
+      try {
+        const { stakeholderIds, projectDepartmentId } = input;
+        const results = [];
+        const errors = [];
+
+        // Verify project department exists if provided
+        let projectDepartment = null;
+        if (projectDepartmentId) {
+          projectDepartment = await ctx.db.projectDepartment.findFirst({
+            where: {
+              id: projectDepartmentId,
+              project: {
+                organizationId: ctx.user.organizationId
+              }
+            }
+          });
+
+          if (!projectDepartment) {
+            throw new TRPCError({
+              code: 'NOT_FOUND',
+              message: 'Project department not found or access denied'
+            });
+          }
+        }
+
+        // Process each stakeholder
+        for (const stakeholderId of stakeholderIds) {
+          try {
+            // Verify stakeholder exists and user has access
+            const stakeholder = await ctx.db.stakeholder.findFirst({
+              where: {
+                id: stakeholderId,
+                project: {
+                  organizationId: ctx.user.organizationId
+                }
+              }
+            });
+
+            if (!stakeholder) {
+              errors.push({
+                stakeholderId,
+                error: 'Stakeholder not found or access denied'
+              });
+              continue;
+            }
+
+            // Verify department belongs to same project if provided
+            if (projectDepartmentId && projectDepartment?.projectId !== stakeholder.projectId) {
+              errors.push({
+                stakeholderId,
+                error: 'Project department does not belong to stakeholder\'s project'
+              });
+              continue;
+            }
+
+            // Update stakeholder
+            const updatedStakeholder = await ctx.db.stakeholder.update({
+              where: { id: stakeholderId },
+              data: { projectDepartmentId }
+            });
+
+            results.push(updatedStakeholder);
+          } catch (error) {
+            errors.push({
+              stakeholderId,
+              error: error instanceof Error ? error.message : 'Unknown error'
+            });
+          }
+        }
+
+        return {
+          updated: results.length,
+          items: results,
+          errors: errors.length > 0 ? errors : undefined
+        };
+      } catch (error) {
+        if (error instanceof TRPCError) throw error;
+        
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Failed to bulk assign project department',
           cause: error
         });
       }

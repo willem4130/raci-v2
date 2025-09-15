@@ -23,22 +23,34 @@ export default function ProjectDetailPage() {
   })
 
   // Fetch matrix data for this project
-  const { data: tasks } = trpc.task.list.useQuery({
+  const { data: tasks, refetch: refetchTasks } = trpc.task.list.useQuery({
     matrixId: projectId,
     page: 1,
     limit: 100,
+  }, {
+    refetchOnWindowFocus: true,
+    staleTime: 0,
+    cacheTime: 5 * 60 * 1000, // 5 minutes
   })
 
-  const { data: stakeholders } = trpc.stakeholder.list.useQuery({
+  const { data: stakeholders, refetch: refetchStakeholders } = trpc.stakeholder.list.useQuery({
     projectId,
     page: 1,
     limit: 100,
+  }, {
+    refetchOnWindowFocus: true,
+    staleTime: 0,
+    cacheTime: 5 * 60 * 1000, // 5 minutes
   })
 
-  const { data: assignments } = trpc.assignment.list.useQuery({
+  const { data: assignments, refetch: refetchAssignments } = trpc.assignment.list.useQuery({
     matrixId: projectId,
     page: 1,
     limit: 1000,
+  }, {
+    refetchOnWindowFocus: true,
+    staleTime: 0,
+    cacheTime: 5 * 60 * 1000, // 5 minutes
   })
 
   if (isLoading) {
@@ -75,9 +87,9 @@ export default function ProjectDetailPage() {
   }
 
   return (
-    <div className="min-h-screen bg-scex-gradient-light p-8">
-      <div className="max-w-6xl mx-auto">
-        <div className="flex justify-between items-center mb-8">
+    <div className="min-h-screen bg-scex-gradient-light px-2 py-4 md:px-4 md:py-6">
+      <div className="max-w-full mx-auto">
+        <div className="flex justify-between items-center mb-4 md:mb-6">
           <div>
             <div className="bg-scex-gradient bg-clip-text text-transparent">
               <h1 className="text-4xl font-bold">{project.project.name}</h1>
@@ -196,9 +208,9 @@ export default function ProjectDetailPage() {
         </div>
 
         {/* Tab Navigation */}
-        <div className="bg-white rounded-lg shadow-lg border border-gray-200 mb-8">
+        <div className="bg-white rounded-lg shadow-lg border border-gray-200 mb-4 md:mb-6">
           <div className="border-b border-gray-200">
-            <nav className="-mb-px flex space-x-8 px-6" aria-label="Tabs">
+            <nav className="-mb-px flex space-x-4 md:space-x-8 px-3 md:px-6" aria-label="Tabs">
               <button
                 onClick={() => setActiveTab('matrix')}
                 className={`py-4 px-1 border-b-2 font-medium text-sm ${
@@ -233,7 +245,7 @@ export default function ProjectDetailPage() {
           </div>
           
           {/* Tab Content */}
-          <div className="p-6">
+          <div className="p-3 md:p-6">
             {activeTab === 'matrix' && (
               <div>
                 <h2 className="text-2xl font-semibold text-gray-900 mb-6">RACI Matrix</h2>
@@ -262,12 +274,12 @@ export default function ProjectDetailPage() {
           </div>
         </div>
         
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-3 md:gap-6">
           {/* Summary Cards */}
-          <div className="lg:col-span-2">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          <div className="lg:col-span-3">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4 mb-4 md:mb-6">
               {/* Matrix Health Card */}
-              <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-6">
+              <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-3 md:p-4">
                 <div className="flex items-center justify-between">
                   <div>
                     <h3 className="text-lg font-semibold text-gray-900">Matrix Health</h3>
@@ -281,7 +293,7 @@ export default function ProjectDetailPage() {
               </div>
               
               {/* Stakeholders Card */}
-              <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-6">
+              <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-3 md:p-4">
                 <div className="flex items-center justify-between">
                   <div>
                     <h3 className="text-lg font-semibold text-gray-900">Stakeholders</h3>
@@ -292,7 +304,7 @@ export default function ProjectDetailPage() {
               </div>
               
               {/* Tasks Card */}
-              <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-6">
+              <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-3 md:p-4">
                 <div className="flex items-center justify-between">
                   <div>
                     <h3 className="text-lg font-semibold text-gray-900">Tasks</h3>
@@ -305,13 +317,21 @@ export default function ProjectDetailPage() {
           </div>
 
           {/* Sidebar with tools */}
-          <div className="space-y-6">
+          <div className="space-y-3 md:space-y-4">
             {/* Stakeholders */}
-            <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                👥 Stakeholders
-                <span className="px-2 py-1 bg-blue-100 text-blue-600 text-xs rounded-full">{stakeholders?.items?.length || 0}</span>
-              </h3>
+            <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-3 md:p-4">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
+                  👥 Stakeholders
+                  <span className="px-2 py-1 bg-blue-100 text-blue-600 text-xs rounded-full">{stakeholders?.items?.length || 0}</span>
+                </h3>
+                <button
+                  onClick={() => setActiveTab('stakeholders')}
+                  className="px-3 py-1 bg-blue-600 text-white text-xs rounded-lg hover:bg-blue-700 transition-colors"
+                >
+                  + Add
+                </button>
+              </div>
               {stakeholders?.items?.length ? (
                 <div className="space-y-2 max-h-40 overflow-y-auto">
                   {stakeholders.items.slice(0, 5).map((stakeholder) => (
@@ -344,11 +364,19 @@ export default function ProjectDetailPage() {
             </div>
 
             {/* Tasks */}
-            <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                📋 Tasks & Deliverables
-                <span className="px-2 py-1 bg-green-100 text-green-600 text-xs rounded-full">{tasks?.items?.length || 0}</span>
-              </h3>
+            <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-3 md:p-4">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
+                  📋 Tasks & Deliverables
+                  <span className="px-2 py-1 bg-green-100 text-green-600 text-xs rounded-full">{tasks?.items?.length || 0}</span>
+                </h3>
+                <button
+                  onClick={() => setActiveTab('tasks')}
+                  className="px-3 py-1 bg-green-600 text-white text-xs rounded-lg hover:bg-green-700 transition-colors"
+                >
+                  + Add
+                </button>
+              </div>
               {tasks?.items?.length ? (
                 <div className="space-y-2 max-h-40 overflow-y-auto">
                   {tasks.items.slice(0, 5).map((task) => (
@@ -391,7 +419,7 @@ export default function ProjectDetailPage() {
             </div>
 
             {/* Quick Actions */}
-            <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-6">
+            <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-3 md:p-4">
               <h3 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h3>
               <div className="space-y-3">
                 <button 
@@ -447,7 +475,7 @@ export default function ProjectDetailPage() {
             </div>
 
             {/* System Status */}
-            <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-6">
+            <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-3 md:p-4">
               <h3 className="text-lg font-semibold text-gray-900 mb-4">🚧 Development Status</h3>
               <div className="space-y-2 text-sm !text-black">
                 <div className="flex items-center gap-2">

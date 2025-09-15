@@ -45,8 +45,8 @@ Design Architecture,Y`;
       expect(parser).toBeInstanceOf(CSVParser);
     });
 
-    it('should accept progress callback', () => {
-      parser = new CSVParser(mockProgressCallback);
+    it('should accept config options', () => {
+      parser = new CSVParser({ maxFileSize: 5000000 });
       expect(parser).toBeInstanceOf(CSVParser);
     });
   });
@@ -84,13 +84,12 @@ Design Architecture,Y`;
 
       const file = new File([validCSVData], 'test.csv', { type: 'text/csv' });
       const options: CSVParseOptions = {
-        hasHeader: true,
+        header: true,
         delimiter: ',',
-        encoding: 'utf-8',
         skipEmptyLines: true,
       };
 
-      const result = await parser.parseFile(file, options);
+      const result = await parser.parseCSVFile(file, [], options);
 
       expect(result.success).toBe(true);
       expect(result.data?.tasks).toHaveLength(5);
@@ -114,7 +113,7 @@ Design Architecture,Y`;
       });
 
       const file = new File([invalidCSVData], 'test.csv', { type: 'text/csv' });
-      const result = await parser.parseFile(file);
+      const result = await parser.parseCSVFile(file, []);
 
       expect(result.success).toBe(false);
       expect(result.errors).toHaveLength(1);
@@ -140,7 +139,7 @@ Design Architecture,Y`;
       });
 
       const file = new File(['test'], 'test.csv', { type: 'text/csv' });
-      const result = await parser.parseFile(file);
+      const result = await parser.parseCSVFile(file, []);
 
       expect(result.success).toBe(false);
       expect(result.errors).toContainEqual(expect.stringContaining('Invalid RACI role'));
@@ -159,7 +158,7 @@ Design Architecture,Y`;
       });
 
       const file = new File([''], 'empty.csv', { type: 'text/csv' });
-      const result = await parser.parseFile(file);
+      const result = await parser.parseCSVFile(file, []);
 
       expect(result.success).toBe(false);
       expect(result.errors).toContainEqual('CSV file is empty or contains no valid data');
@@ -183,7 +182,7 @@ Design Architecture,Y`;
       });
 
       const file = new File(['test'], 'test.csv', { type: 'text/csv' });
-      const result = await parser.parseFile(file);
+      const result = await parser.parseCSVFile(file, []);
 
       expect(result.success).toBe(false);
       expect(result.errors).toContainEqual(expect.stringContaining('At least 2 stakeholders required'));
@@ -414,7 +413,7 @@ Design Architecture,Y`;
       });
 
       const file = new File(['large'], 'large.csv', { type: 'text/csv' });
-      const result = await parser.parseFile(file);
+      const result = await parser.parseCSVFile(file, []);
 
       expect(result.success).toBe(true);
       expect(result.data?.tasks).toHaveLength(100);

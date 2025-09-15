@@ -234,8 +234,8 @@ export default function StakeholderManager({ projectId, readonly = false }: Stak
           <svg className="w-12 h-12 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
-          <p className="text-lg font-medium text-gray-900">Failed to load stakeholders</p>
-          <p className="text-gray-600 mt-1">
+          <p className="text-lg font-medium text-black">Failed to load stakeholders</p>
+          <p className="text-black mt-1">
             {error.message || 'An error occurred while fetching stakeholders'}
           </p>
         </div>
@@ -270,11 +270,11 @@ export default function StakeholderManager({ projectId, readonly = false }: Stak
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-lg font-semibold text-gray-900">
+          <h3 className="text-lg font-semibold text-black">
             Stakeholders ({filteredStakeholders.length})
           </h3>
           {selectedStakeholders.length > 0 && (
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-black">
               {selectedStakeholders.length} selected
             </p>
           )}
@@ -319,7 +319,7 @@ export default function StakeholderManager({ projectId, readonly = false }: Stak
         <div className="flex flex-wrap items-center gap-4">
           {/* Department Filter */}
           <div className="flex items-center space-x-2">
-            <label className="text-sm font-medium text-gray-700">Department:</label>
+            <label className="text-sm font-medium text-black">Department:</label>
             <select
               value={searchFilters.departments[0] || ''}
               onChange={(e) => handleSearchChange('departments', e.target.value ? [e.target.value] : [])}
@@ -341,7 +341,7 @@ export default function StakeholderManager({ projectId, readonly = false }: Stak
 
           {/* Role Filter */}
           <div className="flex items-center space-x-2">
-            <label className="text-sm font-medium text-gray-700">Role:</label>
+            <label className="text-sm font-medium text-black">Role:</label>
             <select
               value={searchFilters.roles[0] || ''}
               onChange={(e) => handleSearchChange('roles', e.target.value ? [e.target.value] : [])}
@@ -370,7 +370,7 @@ export default function StakeholderManager({ projectId, readonly = false }: Stak
                 onChange={(e) => handleSearchChange('isActive', e.target.checked)}
                 className="mr-2 rounded border-gray-300 text-scex-cyan focus:ring-scex-cyan"
               />
-              <span className="text-sm text-gray-700">Active only</span>
+              <span className="text-sm text-black">Active only</span>
             </label>
           </div>
 
@@ -426,7 +426,7 @@ export default function StakeholderManager({ projectId, readonly = false }: Stak
                 onChange={(e) => handleSelectAll(e.target.checked)}
                 className="mr-3 rounded border-gray-300 text-scex-cyan focus:ring-scex-cyan"
               />
-              <span className="text-sm text-gray-700">
+              <span className="text-sm text-black">
                 Select all ({filteredStakeholders.length})
               </span>
             </label>
@@ -446,14 +446,14 @@ export default function StakeholderManager({ projectId, readonly = false }: Stak
         ))}
 
         {filteredStakeholders.length === 0 && !isLoading && (
-          <div className="text-center py-8 text-gray-500">
+          <div className="text-center py-8 text-black">
             {stakeholders.length === 0 ? (
               <>
                 <svg className="w-12 h-12 mx-auto text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z" />
                 </svg>
-                <p className="text-lg font-medium text-gray-900 mb-2">No stakeholders yet</p>
-                <p className="text-gray-600 mb-4">Add stakeholders to start building your RACI matrix</p>
+                <p className="text-lg font-medium text-black mb-2">No stakeholders yet</p>
+                <p className="text-black mb-4">Add stakeholders to start building your RACI matrix</p>
                 {!readonly && (
                   <button
                     onClick={handleAddStakeholder}
@@ -468,8 +468,8 @@ export default function StakeholderManager({ projectId, readonly = false }: Stak
                 <svg className="w-12 h-12 mx-auto text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
-                <p className="text-lg font-medium text-gray-900 mb-2">No matching stakeholders</p>
-                <p className="text-gray-600 mb-4">Try adjusting your search or filters</p>
+                <p className="text-lg font-medium text-black mb-2">No matching stakeholders</p>
+                <p className="text-black mb-4">Try adjusting your search or filters</p>
                 <button
                   onClick={clearFilters}
                   className="text-scex-cyan hover:text-scex-cyan-hover"
@@ -568,7 +568,7 @@ function StakeholderCard({
           
           <div className="flex-1 min-w-0">
             <div className="flex items-center space-x-2">
-              <h4 className="text-sm font-medium text-gray-900 truncate">
+              <h4 className="text-sm font-medium text-black truncate">
                 {stakeholder.name}
               </h4>
               {stakeholder.isActive === false && (
@@ -579,17 +579,17 @@ function StakeholderCard({
             </div>
             
             {stakeholder.email && (
-              <p className="text-sm text-gray-600 truncate">{stakeholder.email}</p>
+              <p className="text-sm text-black truncate">{stakeholder.email}</p>
             )}
             
             <div className="flex items-center space-x-4 mt-1">
               {stakeholder.role && (
-                <span className="text-xs text-gray-500">
+                <span className="text-xs text-black">
                   Role: <span className="font-medium">{stakeholder.role}</span>
                 </span>
               )}
               {stakeholder.department && (
-                <span className="text-xs text-gray-500">
+                <span className="text-xs text-black">
                   Dept: <span className="font-medium">{stakeholder.department}</span>
                 </span>
               )}
@@ -602,7 +602,7 @@ function StakeholderCard({
           <div className="flex items-center space-x-1">
             <button
               onClick={() => onEdit(stakeholder)}
-              className="p-1 text-gray-400 hover:text-gray-600 rounded-md hover:bg-gray-100"
+              className="p-1 text-gray-400 hover:text-black rounded-md hover:bg-gray-100"
               title="Edit stakeholder"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -735,12 +735,12 @@ function StakeholderFormModal({
       <div className="bg-white rounded-lg shadow-xl max-w-md w-full">
         <div className="p-6">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-gray-900">
+            <h3 className="text-lg font-semibold text-black">
               {stakeholder ? 'Edit Stakeholder' : 'Add New Stakeholder'}
             </h3>
             <button
               onClick={onClose}
-              className="text-gray-400 hover:text-gray-600"
+              className="text-gray-400 hover:text-black"
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -751,14 +751,14 @@ function StakeholderFormModal({
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Name */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-black mb-1">
                 Name <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
                 value={formData.name}
                 onChange={(e) => handleInputChange('name', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-scex-cyan focus:border-scex-cyan text-gray-900 placeholder-gray-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-scex-cyan focus:border-scex-cyan text-black placeholder-gray-500"
                 placeholder="Enter stakeholder name"
                 required
               />
@@ -766,7 +766,7 @@ function StakeholderFormModal({
 
             {/* Email */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-black mb-1">
                 Email
               </label>
               <div className="relative">
@@ -775,7 +775,7 @@ function StakeholderFormModal({
                   value={formData.email}
                   onChange={(e) => handleInputChange('email', e.target.value)}
                   onBlur={(e) => checkDuplicateEmail(e.target.value)}
-                  className={`w-full px-3 py-2 border rounded-md focus:ring-scex-cyan focus:border-scex-cyan text-gray-900 placeholder-gray-500 ${
+                  className={`w-full px-3 py-2 border rounded-md focus:ring-scex-cyan focus:border-scex-cyan text-black placeholder-gray-500 ${
                     emailError ? 'border-red-300' : 'border-gray-300'
                   }`}
                   placeholder="Enter email address"
@@ -793,13 +793,13 @@ function StakeholderFormModal({
 
             {/* Role */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-black mb-1">
                 Role
               </label>
               <select
                 value={formData.role}
                 onChange={(e) => handleInputChange('role', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-scex-cyan focus:border-scex-cyan text-gray-900"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-scex-cyan focus:border-scex-cyan text-black"
               >
                 <option value="">Select role...</option>
                 <option value="project_manager">Project Manager</option>
@@ -817,13 +817,13 @@ function StakeholderFormModal({
 
             {/* Department */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-black mb-1">
                 Department
               </label>
               <select
                 value={formData.department}
                 onChange={(e) => handleInputChange('department', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-scex-cyan focus:border-scex-cyan text-gray-900"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-scex-cyan focus:border-scex-cyan text-black"
               >
                 <option value="">Select department...</option>
                 <option value="engineering">Engineering</option>
@@ -841,13 +841,13 @@ function StakeholderFormModal({
 
             {/* Color */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-black mb-1">
                 Display Color
               </label>
               
               {/* Predefined Color Swatches */}
               <div className="mb-3">
-                <p className="text-xs text-gray-600 mb-2">Quick select:</p>
+                <p className="text-xs text-black mb-2">Quick select:</p>
                 <div className="grid grid-cols-5 gap-2">
                   {STAKEHOLDER_DEFAULT_COLORS.map((color) => (
                     <button
@@ -868,7 +868,7 @@ function StakeholderFormModal({
               
               {/* Custom Color Picker */}
               <div>
-                <p className="text-xs text-gray-600 mb-2">Custom color:</p>
+                <p className="text-xs text-black mb-2">Custom color:</p>
                 <div className="flex items-center space-x-3">
                   <input
                     type="color"
@@ -881,7 +881,7 @@ function StakeholderFormModal({
                       type="text"
                       value={formData.color}
                       onChange={(e) => handleInputChange('color', e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-scex-cyan focus:border-scex-cyan text-gray-900 placeholder-gray-500"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-scex-cyan focus:border-scex-cyan text-black placeholder-gray-500"
                       placeholder="#6B7280"
                     />
                   </div>
@@ -891,14 +891,14 @@ function StakeholderFormModal({
 
             {/* Team Field */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-black mb-1">
                 Team
               </label>
               <input
                 type="text"
                 value={formData.team}
                 onChange={(e) => handleInputChange('team', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-scex-cyan focus:border-scex-cyan text-gray-900 placeholder-gray-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-scex-cyan focus:border-scex-cyan text-black placeholder-gray-500"
                 placeholder="Enter team name"
               />
             </div>
@@ -908,7 +908,7 @@ function StakeholderFormModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
+                className="px-4 py-2 text-sm font-medium text-black bg-white border border-gray-300 rounded-md hover:bg-gray-50"
               >
                 Cancel
               </button>

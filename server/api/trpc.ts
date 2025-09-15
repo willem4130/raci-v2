@@ -83,11 +83,19 @@ import { projectRepository } from '../db/repositories/project.repository';
 import { matrixRepository } from '../db/repositories/matrix.repository';
 import { assignmentRepository } from '../db/repositories/assignment.repository';
 
+// Import organization cleanup service
+import { cleanupOrganizationAfterProjectDeletion } from '../../lib/services/organization-cleanup';
+
 // Import routers
 import { templatesRouter } from './routers/templates';
 import { auditRouter } from './routers/audit';
 import { exportRouter } from './routers/export';
 import { stakeholderRouter } from './routers/stakeholder';
+import { masterRoleRouter } from './routers/master-role';
+import { masterDepartmentRouter } from './routers/master-department';
+import { projectRoleRouter } from './routers/project-role';
+import { projectDepartmentRouter } from './routers/project-department';
+import { organizationRouter } from './routers/organization';
 
 // ============================================================================
 // Project Router
@@ -161,12 +169,31 @@ const projectRouter = createTRPCRouter({
   create: protectedProcedure
     .input(CreateProjectSchema)
     .mutation(async ({ input, ctx }): Promise<ProjectAPI.CreateOutput> => {
+      // Determine organizationId - use provided, user's, or find default org
+      let organizationId = input.organizationId || ctx.user.organizationId;
+      
+      if (!organizationId) {
+        // Find the default organization by slug if no org is specified
+        const defaultOrg = await prisma.organization.findFirst({
+          where: { slug: 'default-org' }
+        });
+        
+        if (!defaultOrg) {
+          throw new TRPCError({
+            code: 'NOT_FOUND',
+            message: 'No default organization found. Please specify an organization.',
+          });
+        }
+        
+        organizationId = defaultOrg.id;
+      }
+
       const project = await projectRepository.create({
         name: input.name,
         description: input.description ?? null,
         status: input.status || 'planning',
         settings: input.settings,
-        organizationId: input.organizationId || ctx.user.organizationId || 'default-org',
+        organizationId,
         createdById: ctx.user.id,
       });
 
@@ -190,13 +217,32 @@ const projectRouter = createTRPCRouter({
       organizationId: z.string().optional(),
     }))
     .mutation(async ({ input, ctx }): Promise<ProjectAPI.CreateOutput> => {
+      // Determine organizationId - use provided, user's, or find default org
+      let organizationId = input.organizationId || ctx.user.organizationId;
+      
+      if (!organizationId) {
+        // Find the default organization by slug if no org is specified
+        const defaultOrg = await prisma.organization.findFirst({
+          where: { slug: 'default-org' }
+        });
+        
+        if (!defaultOrg) {
+          throw new TRPCError({
+            code: 'NOT_FOUND',
+            message: 'No default organization found. Please specify an organization.',
+          });
+        }
+        
+        organizationId = defaultOrg.id;
+      }
+
       // Create blank project without any template
       const project = await projectRepository.create({
         name: input.name,
         description: input.description ?? null,
         status: 'planning',
         settings: {},
-        organizationId: input.organizationId || ctx.user.organizationId || 'default-org',
+        organizationId,
         createdById: ctx.user.id,
       });
 
@@ -240,13 +286,32 @@ const projectRouter = createTRPCRouter({
         });
       }
 
+      // Determine organizationId - use provided, user's, or find default org
+      let organizationId = input.organizationId || ctx.user.organizationId;
+      
+      if (!organizationId) {
+        // Find the default organization by slug if no org is specified
+        const defaultOrg = await prisma.organization.findFirst({
+          where: { slug: 'default-org' }
+        });
+        
+        if (!defaultOrg) {
+          throw new TRPCError({
+            code: 'NOT_FOUND',
+            message: 'No default organization found. Please specify an organization.',
+          });
+        }
+        
+        organizationId = defaultOrg.id;
+      }
+
       // Create the project
       const project = await projectRepository.create({
         name: input.name,
         description: input.description ?? template.description,
         status: 'planning',
         settings: { templateId: input.templateId },
-        organizationId: input.organizationId || ctx.user.organizationId || 'default-org',
+        organizationId,
         createdById: ctx.user.id,
       });
 
@@ -343,16 +408,33 @@ const projectRouter = createTRPCRouter({
     }))
     .mutation(async ({ input, ctx }): Promise<ProjectAPI.DeleteOutput> => {
       const { id, force = false } = input;
-      
+
+      // Get the project to access organizationId before deletion
+      const project = await projectRepository.findById(id);
+      if (!project) {
+        throw new TRPCError({
+          code: 'NOT_FOUND',
+          message: 'Project not found',
+        });
+      }
+
+      const organizationId = project.organizationId;
+
       if (force) {
         // Hard delete
         await projectRepository.delete(id);
-        return { success: true };
       } else {
         // Soft delete (archive)
         await projectRepository.archive(id);
-        return { success: true };
       }
+
+      // Only trigger organization cleanup for hard deletes
+      if (force) {
+        // Cleanup organization if it becomes empty after project deletion
+        await cleanupOrganizationAfterProjectDeletion(organizationId);
+      }
+
+      return { success: true };
     }),
 });
 
@@ -826,20 +908,21 @@ const assignmentRouter = createTRPCRouter({
       stakeholderId: CuidSchema,
     }))
     .query(async ({ input, ctx }): Promise<AssignmentAPI.GetOutput> => {
-      const assignment = await assignmentRepository.findByTaskAndStakeholder(
+      const assignments = await assignmentRepository.findByTaskAndStakeholder(
         input.taskId,
         input.stakeholderId
       );
 
-      if (!assignment) {
+      if (assignments.length === 0) {
         throw new TRPCError({
           code: 'NOT_FOUND',
-          message: 'Assignment not found',
+          message: 'No assignments found for this task and stakeholder',
         });
       }
 
+      // Return the first assignment for compatibility
       return { 
-        assignment: assignment as any,
+        assignment: assignments[0] as any,
         task: {} as any, // TODO: Fetch actual task
         stakeholder: {} as any, // TODO: Fetch actual stakeholder
         validationIssues: [],
@@ -849,7 +932,7 @@ const assignmentRouter = createTRPCRouter({
   create: protectedProcedure
     .input(CreateRACIAssignmentSchema)
     .mutation(async ({ input, ctx }): Promise<AssignmentAPI.CreateOutput> => {
-      const assignment = await assignmentRepository.create({
+      const assignment = await assignmentRepository.upsert({
         role: input.role,
         taskId: input.taskId,
         stakeholderId: input.stakeholderId,
@@ -875,11 +958,11 @@ const assignmentRouter = createTRPCRouter({
       taskId: CuidSchema,
       stakeholderId: CuidSchema,
       role: RACIRoleSchema.optional(),
-      notes: z.string().max(500).nullable().optional(),
-      confidence: z.number().int().min(1).max(5).optional(),
+      // notes: z.string().max(500).nullable().optional(), // Remove - not in schema
+      // confidence: z.number().int().min(1).max(5).optional(), // Remove - not in schema
     }))
     .mutation(async ({ input, ctx }): Promise<AssignmentAPI.UpdateOutput> => {
-      const { taskId, stakeholderId, role, ...updateData } = input;
+      const { taskId, stakeholderId, role } = input;
       
       if (!role) {
         throw new TRPCError({
@@ -888,11 +971,14 @@ const assignmentRouter = createTRPCRouter({
         });
       }
 
-      const assignment = await assignmentRepository.updateByTaskAndStakeholder(
+      // Use upsert to handle both create and update cases
+      const assignment = await assignmentRepository.upsert({
         taskId,
         stakeholderId,
-        { role }
-      );
+        role,
+        matrixId: undefined, // Not needed for upsert
+        // Remove notes and confidence - not in current schema
+      });
 
       return { 
         assignment: assignment as any,
@@ -915,24 +1001,44 @@ const assignmentRouter = createTRPCRouter({
       stakeholderId: CuidSchema,
     }))
     .mutation(async ({ input, ctx }): Promise<AssignmentAPI.DeleteOutput> => {
-      await assignmentRepository.deleteByTaskAndStakeholder(
-        input.taskId,
-        input.stakeholderId
-      );
+      try {
+        await assignmentRepository.deleteByTaskAndStakeholder(
+          input.taskId,
+          input.stakeholderId
+        );
 
-      return { 
-        success: true,
-        validationResult: {
-          isValid: true,
-          violations: [],
-          summary: {
-            totalViolations: 0,
-            errorCount: 0,
-            warningCount: 0,
-            infoCount: 0,
-          }
-        } as any,
-      };
+        return { 
+          success: true,
+          validationResult: {
+            isValid: true,
+            violations: [],
+            summary: {
+              totalViolations: 0,
+              errorCount: 0,
+              warningCount: 0,
+              infoCount: 0,
+            }
+          } as any,
+        };
+      } catch (error) {
+        // If assignment doesn't exist, that's OK - consider it already deleted
+        if (error instanceof Error && error.message.includes('not found')) {
+          return { 
+            success: true,
+            validationResult: {
+              isValid: true,
+              violations: [],
+              summary: {
+                totalViolations: 0,
+                errorCount: 0,
+                warningCount: 0,
+                infoCount: 0,
+              }
+            } as any,
+          };
+        }
+        throw error;
+      }
     }),
 
   bulkAssign: protectedProcedure
@@ -1207,7 +1313,14 @@ export const appRouter = createTRPCRouter({
   task: taskRouter,
   stakeholder: stakeholderRouter,
   assignment: assignmentRouter,
-  
+  organization: organizationRouter,
+
+  // Role and Department management routers
+  masterRole: masterRoleRouter,
+  masterDepartment: masterDepartmentRouter,
+  projectRole: projectRoleRouter,
+  projectDepartment: projectDepartmentRouter,
+
   // Feature routers
   validation: validationRouter,
   templates: templatesRouter,
@@ -1234,6 +1347,21 @@ export const appRouter = createTRPCRouter({
         timestamp: new Date(),
         version: '1.0.0',
       };
+    }),
+
+  // Legacy organization list endpoint for backward compatibility
+  organizations: publicProcedure
+    .query(async () => {
+      const organizations = await prisma.organization.findMany({
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+        },
+        orderBy: { name: 'asc' },
+      });
+
+      return { organizations };
     }),
 });
 

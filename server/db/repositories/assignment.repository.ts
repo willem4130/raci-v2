@@ -10,6 +10,10 @@ export type AssignmentCreateInput = {
   role: 'R' | 'A' | 'C' | 'I'
   taskId: string
   stakeholderId: string
+  matrixId?: string
+  // Note: notes and confidence fields don't exist in current schema
+  // notes?: string | null
+  // confidence?: number
 }
 
 export type AssignmentUpdateInput = {
@@ -117,7 +121,42 @@ class AssignmentRepository implements BaseRepository<RaciAssignment, AssignmentC
         },
       })
     } catch (error) {
+      console.error('Assignment create error:', error);
       handlePrismaError(error, 'CREATE_ASSIGNMENT')
+    }
+  }
+
+  async upsert(data: AssignmentCreateInput, tx?: DatabaseClient): Promise<RaciAssignment> {
+    const client = tx || this.db
+    
+    try {
+      // First, try to find existing assignment for this task-stakeholder combination
+      const existingAssignment = await client.raciAssignment.findFirst({
+        where: {
+          taskId: data.taskId,
+          stakeholderId: data.stakeholderId,
+        }
+      })
+
+      if (existingAssignment) {
+        // Update existing assignment with new role
+        return await client.raciAssignment.update({
+          where: { id: existingAssignment.id },
+          data: { role: data.role },
+        })
+      } else {
+        // Create new assignment
+        return await client.raciAssignment.create({
+          data: {
+            role: data.role,
+            task: { connect: { id: data.taskId } },
+            stakeholder: { connect: { id: data.stakeholderId } },
+          },
+        })
+      }
+    } catch (error) {
+      console.error('Assignment upsert error:', error);
+      handlePrismaError(error, 'UPSERT_ASSIGNMENT')
     }
   }
 
@@ -133,15 +172,27 @@ class AssignmentRepository implements BaseRepository<RaciAssignment, AssignmentC
     }
   }
 
-  async findByTaskAndStakeholder(taskId: string, stakeholderId: string, tx?: DatabaseClient): Promise<RaciAssignment | null> {
+  async findByTaskAndStakeholder(taskId: string, stakeholderId: string, tx?: DatabaseClient): Promise<RaciAssignment[]> {
+    const client = tx || this.db
+    
+    try {
+      return await client.raciAssignment.findMany({
+        where: { taskId, stakeholderId },
+      })
+    } catch (error) {
+      handlePrismaError(error, 'FIND_ASSIGNMENT_BY_TASK_STAKEHOLDER')
+    }
+  }
+
+  async findByTaskStakeholderAndRole(taskId: string, stakeholderId: string, role: 'R' | 'A' | 'C' | 'I', tx?: DatabaseClient): Promise<RaciAssignment | null> {
     const client = tx || this.db
     
     try {
       return await client.raciAssignment.findUnique({
-        where: { unique_task_stakeholder: { taskId, stakeholderId } },
+        where: { unique_task_stakeholder_role: { taskId, stakeholderId, role } },
       })
     } catch (error) {
-      handlePrismaError(error, 'FIND_ASSIGNMENT_BY_TASK_STAKEHOLDER')
+      handlePrismaError(error, 'FIND_ASSIGNMENT_BY_TASK_STAKEHOLDER_ROLE')
     }
   }
 
@@ -219,12 +270,29 @@ class AssignmentRepository implements BaseRepository<RaciAssignment, AssignmentC
     const client = tx || this.db
     
     try {
+      // This method is deprecated - use updateByTaskStakeholderAndRole instead
+      throw new Error('updateByTaskAndStakeholder is deprecated. Use updateByTaskStakeholderAndRole instead.')
+    } catch (error) {
+      handlePrismaError(error, 'UPDATE_ASSIGNMENT_BY_TASK_STAKEHOLDER')
+    }
+  }
+
+  async updateByTaskStakeholderAndRole(
+    taskId: string, 
+    stakeholderId: string,
+    oldRole: 'R' | 'A' | 'C' | 'I',
+    data: AssignmentUpdateInput, 
+    tx?: DatabaseClient
+  ): Promise<RaciAssignment> {
+    const client = tx || this.db
+    
+    try {
       return await client.raciAssignment.update({
-        where: { unique_task_stakeholder: { taskId, stakeholderId } },
+        where: { unique_task_stakeholder_role: { taskId, stakeholderId, role: oldRole } },
         data: { role: data.role },
       })
     } catch (error) {
-      handlePrismaError(error, 'UPDATE_ASSIGNMENT_BY_TASK_STAKEHOLDER')
+      handlePrismaError(error, 'UPDATE_ASSIGNMENT_BY_TASK_STAKEHOLDER_ROLE')
     }
   }
 
@@ -240,15 +308,27 @@ class AssignmentRepository implements BaseRepository<RaciAssignment, AssignmentC
     }
   }
 
-  async deleteByTaskAndStakeholder(taskId: string, stakeholderId: string, tx?: DatabaseClient): Promise<RaciAssignment> {
+  async deleteByTaskAndStakeholder(taskId: string, stakeholderId: string, tx?: DatabaseClient): Promise<{ count: number }> {
+    const client = tx || this.db
+    
+    try {
+      return await client.raciAssignment.deleteMany({
+        where: { taskId, stakeholderId },
+      })
+    } catch (error) {
+      handlePrismaError(error, 'DELETE_ASSIGNMENT_BY_TASK_STAKEHOLDER')
+    }
+  }
+
+  async deleteByTaskStakeholderAndRole(taskId: string, stakeholderId: string, role: 'R' | 'A' | 'C' | 'I', tx?: DatabaseClient): Promise<RaciAssignment> {
     const client = tx || this.db
     
     try {
       return await client.raciAssignment.delete({
-        where: { unique_task_stakeholder: { taskId, stakeholderId } },
+        where: { unique_task_stakeholder_role: { taskId, stakeholderId, role } },
       })
     } catch (error) {
-      handlePrismaError(error, 'DELETE_ASSIGNMENT_BY_TASK_STAKEHOLDER')
+      handlePrismaError(error, 'DELETE_ASSIGNMENT_BY_TASK_STAKEHOLDER_ROLE')
     }
   }
 

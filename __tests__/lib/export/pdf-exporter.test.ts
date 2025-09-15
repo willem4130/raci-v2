@@ -201,8 +201,8 @@ describe('PDFExporter', () => {
       const result = await exporter.exportMatrix(sampleExportData, options);
 
       expect(result).toBe('mock-pdf-buffer');
-      expect(mockProgressCallback).toHaveBeenCalledWith(0);
-      expect(mockProgressCallback).toHaveBeenCalledWith(100);
+      expect(mockProgressCallback).toHaveBeenCalledWith(expect.objectContaining({ progress: 0 }));
+      expect(mockProgressCallback).toHaveBeenCalledWith(expect.objectContaining({ progress: 100 }));
       expect(mockOutput).toHaveBeenCalledWith('arraybuffer');
     });
 
@@ -289,12 +289,12 @@ describe('PDFExporter', () => {
 
   describe('Factory Functions', () => {
     it('should create PDFExporter instance', () => {
-      const exporter = createPDFExporter();
+      const exporter = createPDFExporter('test-export-id');
       expect(exporter).toBeInstanceOf(PDFExporter);
     });
 
     it('should create PDFExporter with progress callback', () => {
-      const exporter = createPDFExporter(mockProgressCallback);
+      const exporter = createPDFExporter('test-export-id', mockProgressCallback);
       expect(exporter).toBeInstanceOf(PDFExporter);
     });
   });
@@ -317,7 +317,7 @@ describe('PDFExporter', () => {
         includeSignatures: false,
       };
 
-      const result = await exportToPDF(sampleExportData, options);
+      const result = await exportToPDF(sampleExportData, options, 'test-export-id');
 
       expect(result).toBe('mock-pdf-buffer');
     });
@@ -335,17 +335,17 @@ describe('PDFExporter', () => {
         includeSignatures: false,
       };
 
-      const result = await exportToPDF(sampleExportData, options, mockProgressCallback);
+      const result = await exportToPDF(sampleExportData, options, 'test-export-id', mockProgressCallback);
 
       expect(result).toBe('mock-pdf-buffer');
-      expect(mockProgressCallback).toHaveBeenCalledWith(0);
-      expect(mockProgressCallback).toHaveBeenCalledWith(100);
+      expect(mockProgressCallback).toHaveBeenCalledWith(expect.objectContaining({ progress: 0 }));
+      expect(mockProgressCallback).toHaveBeenCalledWith(expect.objectContaining({ progress: 100 }));
     });
   });
 
   describe('PDF Content Generation', () => {
     beforeEach(() => {
-      exporter = new PDFExporter();
+      exporter = new PDFExporter('test-export-id');
       mockOutput.mockReturnValue('mock-pdf-buffer');
     });
 
@@ -371,6 +371,8 @@ describe('PDFExporter', () => {
       const options: PDFExportOptions = {
         paperSize: 'a4',
         orientation: 'portrait',
+        quality: 'standard',
+        includeSignatures: false,
         includeHeader: false,
         includeSummary: true,
         includeMatrix: true,
@@ -389,6 +391,8 @@ describe('PDFExporter', () => {
       const options: PDFExportOptions = {
         paperSize: 'a4',
         orientation: 'portrait',
+        quality: 'standard',
+        includeSignatures: false,
         includeHeader: false,
         includeSummary: false,
         includeMatrix: true,
@@ -411,6 +415,8 @@ describe('PDFExporter', () => {
       const options: PDFExportOptions = {
         paperSize: 'a4',
         orientation: 'portrait',
+        quality: 'standard',
+        includeSignatures: false,
         includeHeader: false,
         includeSummary: false,
         includeMatrix: true,
@@ -421,7 +427,7 @@ describe('PDFExporter', () => {
       await exporter.exportMatrix(sampleExportData, options);
 
       // Should call setFillColor for different roles
-      expect(mockSetFillColor).toHaveBeenCalledTimes(expect.any(Number));
+      expect(mockSetFillColor).toHaveBeenCalled();
       expect(mockText).toHaveBeenCalledWith('A', expect.any(Number), expect.any(Number)); // Accountable
       expect(mockText).toHaveBeenCalledWith('R', expect.any(Number), expect.any(Number)); // Responsible
       expect(mockText).toHaveBeenCalledWith('C', expect.any(Number), expect.any(Number)); // Consulted
@@ -430,7 +436,7 @@ describe('PDFExporter', () => {
 
   describe('Error Handling', () => {
     beforeEach(() => {
-      exporter = new PDFExporter();
+      exporter = new PDFExporter('test-export-id');
     });
 
     it('should handle PDF generation errors gracefully', async () => {
@@ -478,8 +484,12 @@ describe('PDFExporter', () => {
           id: `task-${i}`,
           name: `Task ${i}`,
           description: `Description for task ${i}`,
-          status: 'pending' as const,
+          status: 'not_started' as const,
           priority: 'medium' as const,
+          order: i,
+          tags: [],
+          createdAt: new Date(),
+          updatedAt: new Date(),
         })),
         stakeholders: Array.from({ length: 20 }, (_, i) => ({
           id: `stakeholder-${i}`,
@@ -487,6 +497,9 @@ describe('PDFExporter', () => {
           email: `stakeholder${i}@example.com`,
           role: 'Team Member',
           department: 'Department A',
+          isActive: true,
+          createdAt: new Date(),
+          updatedAt: new Date(),
         })),
         assignments: [],
       };
@@ -494,6 +507,8 @@ describe('PDFExporter', () => {
       const options: PDFExportOptions = {
         paperSize: 'a4',
         orientation: 'landscape',
+        quality: 'standard',
+        includeSignatures: false,
         includeHeader: true,
         includeSummary: true,
         includeMatrix: true,
@@ -541,7 +556,7 @@ describe('PDFExporter', () => {
 
   describe('Performance Tests', () => {
     it('should complete export within reasonable time', async () => {
-      exporter = new PDFExporter();
+      exporter = new PDFExporter('test-export-id');
       mockOutput.mockReturnValue('performance-test-buffer');
 
       const startTime = Date.now();

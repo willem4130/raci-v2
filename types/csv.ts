@@ -669,6 +669,42 @@ export type DeepReadonlyCSV<T> = {
   readonly [P in keyof T]: T[P] extends object ? DeepReadonlyCSV<T[P]> : T[P];
 };
 
+// ============================================================================
+// RACI Matrix Specific CSV Types
+// ============================================================================
+
+/** CSV Parse Result */
+export interface CSVParseResult {
+  data: ProcessedCSVRow[];
+  errors: CSVValidationIssue[];
+  warnings: string[];
+  summary: CSVValidationSummary;
+}
+
+/** CSV Parse Options */
+export interface CSVParseOptions {
+  delimiter?: string;
+  header?: boolean;
+  skipEmptyLines?: boolean;
+  transform?: (value: any, field: string) => any;
+}
+
+/** RACI Matrix CSV Row */
+export interface RACIMatrixCSV {
+  taskId?: string;
+  taskName: string;
+  taskDescription?: string;
+  taskPriority?: string;
+  taskStatus?: string;
+  stakeholderId?: string;
+  stakeholderName: string;
+  stakeholderEmail?: string;
+  stakeholderRole?: string;
+  stakeholderDepartment?: string;
+  raciRole: 'R' | 'A' | 'C' | 'I';
+  notes?: string;
+}
+
 // Type exports for re-use
 export type ValidatedCSVImportOptions = z.infer<typeof CSVImportOptionsSchema>;
 export type ValidatedCSVExportOptions = z.infer<typeof CSVExportOptionsSchema>;
